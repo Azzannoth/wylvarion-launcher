@@ -1,14 +1,14 @@
 # WylPatPat – počítání pohlazení z modu PatPat (Shift + pravé tlačítko s prázdnou rukou)
 
-# Ochrana proti spamu: pohlazení se započítá nejvýš jednou za X ms…
-min-interval-ms: 1500
+# Ochrana proti spamu: PatPat se započítá nejvýš jednou za X ms (500 = max. 2 za sekundu)…
+min-interval-ms: 500
 # …a stejnou entitu (hráče/moba) započítá jednomu hráči nejvýš jednou za X sekund.
-same-target-cooldown-seconds: 10
+same-target-cooldown-seconds: 0
 # Počítat i hlazení mobů (true) nebo jen hráčů (false)
 count-mobs: true
 
 # Zpráva v actionbaru po každém započítaném pohlazení (MiniMessage)
-actionbar: "<#ff6ec7>❤ Pohlazení: <white><count></white> <gray>· tento měsíc</gray> <dark_gray>|</dark_gray> <#5BC8FF>Server: <white><server></white><gray>/<goal></gray>"
+actionbar: "<#ff6ec7>❤ PatPat: <white><count></white> <gray>· tento měsíc</gray> <dark_gray>|</dark_gray> <#5BC8FF>Server: <white><server></white><gray>/<goal></gray>"
 
 # Měsíční soutěž – na začátku nového měsíce dostanou TOP 3 odměny a počítadla se vynulují
 top-rewards:
@@ -43,6 +43,6 @@ goal-claim-hours: 24
 
 messages:
   prefix: "<gradient:#ff6ec7:#a855f7><bold>PATPAT</bold></gradient> "
-  goal-reached: "<white>Server dosáhl <#ff6ec7><bold><goal></bold></#ff6ec7> pohlazení! Všichni dostávají odměnu ❤</white>"
-  goal-claimed: "<white>Dostal jsi odměnu za serverový cíl <#ff6ec7><goal></#ff6ec7> pohlazení ❤</white>"
-  winners: "<white>Měsíc skončil! Nejvíc hladili: <gold>1. <p1></gold> <gray>(<c1>)</gray>, <#c0c0c0>2. <p2></#c0c0c0> <gray>(<c2>)</gray>, <#cd7f32>3. <p3></#cd7f32> <gray>(<c3>)</gray></white>"
+  goal-reached: "<white>Server dosáhl <#ff6ec7><bold><goal></bold></#ff6ec7> PatPatů! Všichni dostávají odměnu ❤</white>"
+  goal-claimed: "<white>Dostal jsi odměnu za serverový cíl <#ff6ec7><goal></#ff6ec7> PatPatů ❤</white>"
+  winners: "<white>Měsíc skončil! Nejvíc PatPatovali: <gold>1. <p1></gold> <gray>(<c1>)</gray>, <#c0c0c0>2. <p2></#c0c0c0> <gray>(<c2>)</gray>, <#cd7f32>3. <p3></#cd7f32> <gray>(<c3>)</gray></white>"

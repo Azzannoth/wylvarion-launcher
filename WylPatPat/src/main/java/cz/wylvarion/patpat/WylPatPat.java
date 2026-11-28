@@ -15,6 +15,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import ru.nik51.patpat.plugin.api.event.PatPacketReceiveEvent;
 
@@ -211,6 +212,19 @@ public final class WylPatPat extends JavaPlugin implements Listener {
         return mm.deserialize(getConfig().getString("messages.prefix", "") + getConfig().getString("messages." + key, ""), Placeholder.unparsed(ph, val));
     }
 
+    /* ================= /patpat ================= */
+    // /patpat patří pluginu PatPat (admin podpříkazy). Hráčské /patpat, /patpat top a /patpat me obslouží tento plugin.
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onCmd(PlayerCommandPreprocessEvent e) {
+        String[] a = e.getMessage().trim().split("\\s+");
+        String c = a[0].toLowerCase(Locale.ROOT);
+        if (!c.equals("/patpat") && !c.equals("/patpatplugin:patpat")) return;
+        if (a.length == 1 || a[1].equalsIgnoreCase("top") || a[1].equalsIgnoreCase("me") || a[1].equalsIgnoreCase("stats")) {
+            e.setCancelled(true);
+            onCommand(e.getPlayer(), null, "patpat", a.length > 1 && a[1].equalsIgnoreCase("top") ? new String[]{"top"} : new String[0]);
+        }
+    }
+
     /* ================= příkaz ================= */
 
     @Override
@@ -219,17 +233,17 @@ public final class WylPatPat extends JavaPlugin implements Listener {
         if (a.length > 0 && a[0].equalsIgnoreCase("admin") && s.hasPermission("wylpatpat.admin")) {
             if (a.length > 1 && a[1].equalsIgnoreCase("reload")) { reloadConfig(); s.sendMessage(mm.deserialize(pre + "<green>Config načten.")); return true; }
             if (a.length > 1 && a[1].equalsIgnoreCase("save")) { save(); s.sendMessage(mm.deserialize(pre + "<green>Uloženo.")); return true; }
-            s.sendMessage(mm.deserialize(pre + "<gray>/pohlazeni admin reload|save"));
+            s.sendMessage(mm.deserialize(pre + "<gray>/patpatstats admin reload|save"));
             return true;
         }
         if (a.length > 0 && a[0].equalsIgnoreCase("top")) {
-            s.sendMessage(mm.deserialize(pre + "<white>Nejvíc pohlazení tento měsíc:"));
+            s.sendMessage(mm.deserialize(pre + "<white>Nejvíc PatPatů tento měsíc:"));
             List<Map.Entry<UUID, Integer>> t = top(10);
             String[] col = {"<gold>", "<#c0c0c0>", "<#cd7f32>"};
             for (int i = 0; i < t.size(); i++)
                 s.sendMessage(mm.deserialize((i < 3 ? col[i] : "<gray>") + (i + 1) + ". <white><n></white> <#ff6ec7>❤ <v></#ff6ec7>",
                         Placeholder.unparsed("n", name(t.get(i).getKey())), Placeholder.unparsed("v", String.valueOf(t.get(i).getValue()))));
-            if (t.isEmpty()) s.sendMessage(mm.deserialize("<gray>Zatím nikdo nikoho nepohladil. Buď první! (Shift + pravé tlačítko)"));
+            if (t.isEmpty()) s.sendMessage(mm.deserialize("<gray>Zatím nikdo nikoho nepatpatoval. Buď první! (Shift + pravé tlačítko)"));
             s.sendMessage(mm.deserialize("<gray>TOP 3 na konci měsíce dostanou odměnu."));
             return true;
         }
@@ -237,14 +251,14 @@ public final class WylPatPat extends JavaPlugin implements Listener {
         if (s instanceof Player p) {
             UUID u = p.getUniqueId();
             int r = rankOf(u);
-            s.sendMessage(mm.deserialize(pre + "<white>Tento měsíc: <#ff6ec7><m></#ff6ec7> pohlazení" + (r > 0 ? " <gray>(<r>. místo)</gray>" : "")
-                    + " <dark_gray>|</dark_gray> celkem <#ff6ec7><t></#ff6ec7> <dark_gray>|</dark_gray> tebe pohladili <#ff6ec7><g></#ff6ec7>×",
+            s.sendMessage(mm.deserialize(pre + "<white>Tvoje PatPaty tento měsíc: <#ff6ec7><m></#ff6ec7>" + (r > 0 ? " <gray>(<r>. místo)</gray>" : "")
+                    + " <dark_gray>|</dark_gray> celkem <#ff6ec7><t></#ff6ec7> <dark_gray>|</dark_gray> tebe patpatovali <#ff6ec7><g></#ff6ec7>×",
                     Placeholder.unparsed("m", String.valueOf(monthOf(u))), Placeholder.unparsed("r", String.valueOf(r)),
                     Placeholder.unparsed("t", String.valueOf(totalOf(u))), Placeholder.unparsed("g", String.valueOf(receivedOf(u)))));
         }
-        s.sendMessage(mm.deserialize("<#5BC8FF>Server tento měsíc: <white><v></white>" + (ng != null ? "<gray>/<g> – při splnění dostanou odměnu všichni!</gray>" : " <green>✔ všechny cíle splněny!</green>"),
+        s.sendMessage(mm.deserialize("<#5BC8FF>PatPaty serveru tento měsíc: <white><v></white>" + (ng != null ? "<gray>/<g> – při splnění dostanou odměnu všichni!</gray>" : " <green>✔ všechny cíle splněny!</green>"),
                 Placeholder.unparsed("v", String.valueOf(server)), Placeholder.unparsed("g", ng == null ? "" : String.valueOf(ng))));
-        s.sendMessage(mm.deserialize("<gray>Hlaď hráče a mobky: <white>Shift + pravé tlačítko</white> s prázdnou rukou (mod PatPat v launcheru). <white>/pohlazeni top</white> = žebříček"));
+        s.sendMessage(mm.deserialize("<gray>PatPatuj hráče a mobky: <white>Shift + pravé tlačítko</white> s prázdnou rukou (mod PatPat v launcheru). <white>/patpat top</white> = žebříček"));
         return true;
     }
 
