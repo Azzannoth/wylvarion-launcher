@@ -1,0 +1,16 @@
+name: WylPatPat
+version: '1.0.0'
+main: cz.wylvarion.patpat.WylPatPat
+api-version: '1.21'
+author: Wylvarion
+description: Počítání pohlazení (PatPat) – žebříček, měsíční odměny pro TOP 3 a serverové cíle
+depend: [PatPatPlugin]
+softdepend: [PlaceholderAPI]
+commands:
+  pohlazeni:
+    description: Statistiky pohlazení (PatPat)
+    usage: /pohlazeni [top|admin]
+    aliases: [pats, patcount, patstats]
+permissions:
+  wylpatpat.admin:
+    default: op
