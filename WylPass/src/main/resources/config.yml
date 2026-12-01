@@ -50,152 +50,152 @@ weekly:
 # odměny za úrovně: free (všichni) a premium
 levels:
   1:
-    free: {icon: GOLD_NUGGET, text: '1 100 $', commands: ['eco give %player% 1100']}
-    premium: {icon: GOLD_INGOT, text: '2 200 $, 3 gemy', commands: ['eco give %player% 2200', 'gems give %player% 3']}
+    free: {icon: GOLD_NUGGET, text: '880 $', commands: ['eco give %player% 880']}
+    premium: {icon: GOLD_INGOT, text: '1 650 $, 3 gemy', commands: ['eco give %player% 1650', 'gems give %player% 3']}
   2:
-    free: {icon: GOLD_NUGGET, text: '1 200 $', commands: ['eco give %player% 1200']}
-    premium: {icon: GOLD_INGOT, text: '2 400 $, 3 gemy', commands: ['eco give %player% 2400', 'gems give %player% 3']}
+    free: {icon: GOLD_NUGGET, text: '960 $', commands: ['eco give %player% 960']}
+    premium: {icon: BLUE_ICE, text: '1 800 $, 3 gemy, Vote klíč, Glacial klíč', commands: ['eco give %player% 1800', 'gems give %player% 3', 'phoenixc giveKey vote %player% 1', 'phoenixc giveKey glacial %player% 1']}
   3:
-    free: {icon: GOLD_NUGGET, text: '1 300 $', commands: ['eco give %player% 1300']}
-    premium: {icon: GOLD_INGOT, text: '2 600 $, 3 gemy', commands: ['eco give %player% 2600', 'gems give %player% 3']}
+    free: {icon: BLUE_ICE, text: '1 040 $, Glacial klíč', commands: ['eco give %player% 1040', 'phoenixc giveKey glacial %player% 1']}
+    premium: {icon: GOLD_INGOT, text: '1 950 $, 3 gemy', commands: ['eco give %player% 1950', 'gems give %player% 3']}
   4:
-    free: {icon: GOLD_NUGGET, text: '1 400 $', commands: ['eco give %player% 1400']}
-    premium: {icon: GOLD_INGOT, text: '2 800 $, 3 gemy', commands: ['eco give %player% 2800', 'gems give %player% 3']}
+    free: {icon: GOLD_NUGGET, text: '1 120 $', commands: ['eco give %player% 1120']}
+    premium: {icon: TRIPWIRE_HOOK, text: '2 100 $, 3 gemy, Vote klíč', commands: ['eco give %player% 2100', 'gems give %player% 3', 'phoenixc giveKey vote %player% 1']}
   5:
-    free: {icon: TRIPWIRE_HOOK, text: '1 500 $, 2× Vote klíč', commands: ['eco give %player% 1500', 'phoenixc giveKey vote %player% 2']}
-    premium: {icon: AMETHYST_SHARD, text: '3 000 $, 18 gemů, Mystic klíč', commands: ['eco give %player% 3000', 'gems give %player% 3', 'gems give %player% 15', 'phoenixc giveKey mystic %player% 1']}
+    free: {icon: TRIPWIRE_HOOK, text: '1 200 $, 2× Vote klíč', commands: ['eco give %player% 1200', 'phoenixc giveKey vote %player% 2']}
+    premium: {icon: PACKED_ICE, text: '2 250 $, 3 gemy, 2× Glacial klíč, 15 gemů', commands: ['eco give %player% 2250', 'gems give %player% 3', 'phoenixc giveKey glacial %player% 2', 'gems give %player% 15']}
   6:
-    free: {icon: GOLD_NUGGET, text: '1 600 $', commands: ['eco give %player% 1600']}
-    premium: {icon: GOLD_INGOT, text: '3 200 $, 3 gemy', commands: ['eco give %player% 3200', 'gems give %player% 3']}
+    free: {icon: GOLD_NUGGET, text: '1 280 $', commands: ['eco give %player% 1280']}
+    premium: {icon: TRIPWIRE_HOOK, text: '2 400 $, 3 gemy, Vote klíč', commands: ['eco give %player% 2400', 'gems give %player% 3', 'phoenixc giveKey vote %player% 1']}
   7:
-    free: {icon: GOLD_NUGGET, text: '1 700 $', commands: ['eco give %player% 1700']}
-    premium: {icon: GOLD_INGOT, text: '3 400 $, 3 gemy', commands: ['eco give %player% 3400', 'gems give %player% 3']}
+    free: {icon: GOLD_NUGGET, text: '1 360 $', commands: ['eco give %player% 1360']}
+    premium: {icon: ENDER_EYE, text: '2 550 $, 3 gemy, Mystic klíč', commands: ['eco give %player% 2550', 'gems give %player% 3', 'phoenixc giveKey mystic %player% 1']}
   8:
-    free: {icon: GOLD_NUGGET, text: '1 800 $', commands: ['eco give %player% 1800']}
-    premium: {icon: GOLD_INGOT, text: '3 600 $, 3 gemy', commands: ['eco give %player% 3600', 'gems give %player% 3']}
+    free: {icon: EMERALD, text: '1 440 $, 5 gemů', commands: ['eco give %player% 1440', 'gems give %player% 5']}
+    premium: {icon: TRIPWIRE_HOOK, text: '2 700 $, 3 gemy, Vote klíč', commands: ['eco give %player% 2700', 'gems give %player% 3', 'phoenixc giveKey vote %player% 1']}
   9:
-    free: {icon: GOLD_NUGGET, text: '1 900 $', commands: ['eco give %player% 1900']}
-    premium: {icon: GOLD_INGOT, text: '3 800 $, 3 gemy', commands: ['eco give %player% 3800', 'gems give %player% 3']}
+    free: {icon: GOLD_NUGGET, text: '1 520 $', commands: ['eco give %player% 1520']}
+    premium: {icon: GOLD_INGOT, text: '2 850 $, 3 gemy', commands: ['eco give %player% 2850', 'gems give %player% 3']}
   10:
-    free: {icon: ENDER_EYE, text: '2 000 $, 2× Vote klíč, Mystic klíč', commands: ['eco give %player% 2000', 'phoenixc giveKey vote %player% 2', 'phoenixc giveKey mystic %player% 1']}
-    premium: {icon: END_CRYSTAL, text: '4 000 $, 18 gemů, Mystic klíč, Master klíč', commands: ['eco give %player% 4000', 'gems give %player% 3', 'gems give %player% 15', 'phoenixc giveKey mystic %player% 1', 'phoenixc giveKey master %player% 1']}
+    free: {icon: VILLAGER_SPAWN_EGG, text: '1 600 $, Mystic klíč, Villager spawn egg', commands: ['eco give %player% 1600', 'phoenixc giveKey mystic %player% 1', 'give %player% villager_spawn_egg 1']}
+    premium: {icon: SPAWNER, text: '3 000 $, 3 gemy, Vote klíč, Master klíč, Spawner (zombie)', commands: ['eco give %player% 3000', 'gems give %player% 3', 'phoenixc giveKey vote %player% 1', 'phoenixc giveKey master %player% 1', 'give %player% spawner 1', 'give %player% zombie_spawn_egg 1']}
   11:
-    free: {icon: GOLD_NUGGET, text: '2 100 $', commands: ['eco give %player% 2100']}
-    premium: {icon: GOLD_INGOT, text: '4 200 $, 3 gemy', commands: ['eco give %player% 4200', 'gems give %player% 3']}
+    free: {icon: GOLD_NUGGET, text: '1 680 $', commands: ['eco give %player% 1680']}
+    premium: {icon: GOLD_INGOT, text: '3 150 $, 3 gemy', commands: ['eco give %player% 3150', 'gems give %player% 3']}
   12:
-    free: {icon: GOLD_NUGGET, text: '2 200 $', commands: ['eco give %player% 2200']}
-    premium: {icon: GOLD_INGOT, text: '4 400 $, 3 gemy', commands: ['eco give %player% 4400', 'gems give %player% 3']}
+    free: {icon: BLUE_ICE, text: '1 760 $, Glacial klíč', commands: ['eco give %player% 1760', 'phoenixc giveKey glacial %player% 1']}
+    premium: {icon: TRIPWIRE_HOOK, text: '3 300 $, 3 gemy, Vote klíč', commands: ['eco give %player% 3300', 'gems give %player% 3', 'phoenixc giveKey vote %player% 1']}
   13:
-    free: {icon: GOLD_NUGGET, text: '2 300 $', commands: ['eco give %player% 2300']}
-    premium: {icon: GOLD_INGOT, text: '4 600 $, 3 gemy', commands: ['eco give %player% 4600', 'gems give %player% 3']}
+    free: {icon: GOLD_NUGGET, text: '1 840 $', commands: ['eco give %player% 1840']}
+    premium: {icon: ENDER_EYE, text: '3 450 $, 3 gemy, 2× Mystic klíč', commands: ['eco give %player% 3450', 'gems give %player% 3', 'phoenixc giveKey mystic %player% 2']}
   14:
-    free: {icon: GOLD_NUGGET, text: '2 400 $', commands: ['eco give %player% 2400']}
-    premium: {icon: GOLD_INGOT, text: '4 800 $, 3 gemy', commands: ['eco give %player% 4800', 'gems give %player% 3']}
+    free: {icon: GOLD_NUGGET, text: '1 920 $', commands: ['eco give %player% 1920']}
+    premium: {icon: TRIPWIRE_HOOK, text: '3 600 $, 3 gemy, Vote klíč', commands: ['eco give %player% 3600', 'gems give %player% 3', 'phoenixc giveKey vote %player% 1']}
   15:
-    free: {icon: TRIPWIRE_HOOK, text: '2 500 $, 2× Vote klíč', commands: ['eco give %player% 2500', 'phoenixc giveKey vote %player% 2']}
-    premium: {icon: AMETHYST_SHARD, text: '5 000 $, 18 gemů, Mystic klíč', commands: ['eco give %player% 5000', 'gems give %player% 3', 'gems give %player% 15', 'phoenixc giveKey mystic %player% 1']}
+    free: {icon: SPAWNER, text: '2 000 $, Spawner (prase)', commands: ['eco give %player% 2000', 'give %player% spawner 1', 'give %player% pig_spawn_egg 1']}
+    premium: {icon: POWDER_SNOW_BUCKET, text: '3 750 $, 3 gemy, 2× Glacial klíč, 15 gemů, aura Ledová Vánice na 30 dní', commands: ['eco give %player% 3750', 'gems give %player% 3', 'phoenixc giveKey glacial %player% 2', 'gems give %player% 15', 'lp user %player% permission settemp playerparticles.preset.glacial true 30d accumulate']}
   16:
-    free: {icon: GOLD_NUGGET, text: '2 600 $', commands: ['eco give %player% 2600']}
-    premium: {icon: GOLD_INGOT, text: '5 200 $, 3 gemy', commands: ['eco give %player% 5200', 'gems give %player% 3']}
+    free: {icon: GOLD_NUGGET, text: '2 080 $', commands: ['eco give %player% 2080']}
+    premium: {icon: TRIPWIRE_HOOK, text: '3 900 $, 3 gemy, Vote klíč', commands: ['eco give %player% 3900', 'gems give %player% 3', 'phoenixc giveKey vote %player% 1']}
   17:
-    free: {icon: GOLD_NUGGET, text: '2 700 $', commands: ['eco give %player% 2700']}
-    premium: {icon: GOLD_INGOT, text: '5 400 $, 3 gemy', commands: ['eco give %player% 5400', 'gems give %player% 3']}
+    free: {icon: GOLD_NUGGET, text: '2 160 $', commands: ['eco give %player% 2160']}
+    premium: {icon: GOLD_INGOT, text: '4 050 $, 3 gemy', commands: ['eco give %player% 4050', 'gems give %player% 3']}
   18:
-    free: {icon: GOLD_NUGGET, text: '2 800 $', commands: ['eco give %player% 2800']}
-    premium: {icon: GOLD_INGOT, text: '5 600 $, 3 gemy', commands: ['eco give %player% 5600', 'gems give %player% 3']}
+    free: {icon: TRIPWIRE_HOOK, text: '2 240 $, 3× Vote klíč', commands: ['eco give %player% 2240', 'phoenixc giveKey vote %player% 3']}
+    premium: {icon: ELYTRA, text: '4 200 $, 3 gemy, Vote klíč, Elytra', commands: ['eco give %player% 4200', 'gems give %player% 3', 'phoenixc giveKey vote %player% 1', 'give %player% elytra 1']}
   19:
-    free: {icon: GOLD_NUGGET, text: '2 900 $', commands: ['eco give %player% 2900']}
-    premium: {icon: GOLD_INGOT, text: '5 800 $, 3 gemy', commands: ['eco give %player% 5800', 'gems give %player% 3']}
+    free: {icon: GOLD_NUGGET, text: '2 320 $', commands: ['eco give %player% 2320']}
+    premium: {icon: GOLD_INGOT, text: '4 350 $, 3 gemy', commands: ['eco give %player% 4350', 'gems give %player% 3']}
   20:
-    free: {icon: ENDER_EYE, text: '3 000 $, 2× Vote klíč, Mystic klíč', commands: ['eco give %player% 3000', 'phoenixc giveKey vote %player% 2', 'phoenixc giveKey mystic %player% 1']}
-    premium: {icon: END_CRYSTAL, text: '6 000 $, 18 gemů, Mystic klíč, Master klíč', commands: ['eco give %player% 6000', 'gems give %player% 3', 'gems give %player% 15', 'phoenixc giveKey mystic %player% 1', 'phoenixc giveKey master %player% 1']}
+    free: {icon: ENDER_EYE, text: '2 400 $, Mystic klíč, 10 gemů', commands: ['eco give %player% 2400', 'phoenixc giveKey mystic %player% 1', 'gems give %player% 10']}
+    premium: {icon: SPAWNER, text: '4 500 $, 3 gemy, Vote klíč, Master klíč, Spawner (kostlivec)', commands: ['eco give %player% 4500', 'gems give %player% 3', 'phoenixc giveKey vote %player% 1', 'phoenixc giveKey master %player% 1', 'give %player% spawner 1', 'give %player% skeleton_spawn_egg 1']}
   21:
-    free: {icon: GOLD_NUGGET, text: '3 100 $', commands: ['eco give %player% 3100']}
-    premium: {icon: GOLD_INGOT, text: '6 200 $, 3 gemy', commands: ['eco give %player% 6200', 'gems give %player% 3']}
+    free: {icon: GOLD_NUGGET, text: '2 480 $', commands: ['eco give %player% 2480']}
+    premium: {icon: GOLD_INGOT, text: '4 650 $, 3 gemy', commands: ['eco give %player% 4650', 'gems give %player% 3']}
   22:
-    free: {icon: GOLD_NUGGET, text: '3 200 $', commands: ['eco give %player% 3200']}
-    premium: {icon: GOLD_INGOT, text: '6 400 $, 3 gemy', commands: ['eco give %player% 6400', 'gems give %player% 3']}
+    free: {icon: BLUE_ICE, text: '2 560 $, Glacial klíč', commands: ['eco give %player% 2560', 'phoenixc giveKey glacial %player% 1']}
+    premium: {icon: TRIPWIRE_HOOK, text: '4 800 $, 3 gemy, Vote klíč', commands: ['eco give %player% 4800', 'gems give %player% 3', 'phoenixc giveKey vote %player% 1']}
   23:
-    free: {icon: GOLD_NUGGET, text: '3 300 $', commands: ['eco give %player% 3300']}
-    premium: {icon: GOLD_INGOT, text: '6 600 $, 3 gemy', commands: ['eco give %player% 6600', 'gems give %player% 3']}
+    free: {icon: GOLD_NUGGET, text: '2 640 $', commands: ['eco give %player% 2640']}
+    premium: {icon: AMETHYST_CLUSTER, text: '4 950 $, 3 gemy, 2× Mystic klíč, 20 gemů', commands: ['eco give %player% 4950', 'gems give %player% 3', 'phoenixc giveKey mystic %player% 2', 'gems give %player% 20']}
   24:
-    free: {icon: GOLD_NUGGET, text: '3 400 $', commands: ['eco give %player% 3400']}
-    premium: {icon: GOLD_INGOT, text: '6 800 $, 3 gemy', commands: ['eco give %player% 6800', 'gems give %player% 3']}
+    free: {icon: GOLD_NUGGET, text: '2 720 $', commands: ['eco give %player% 2720']}
+    premium: {icon: TRIPWIRE_HOOK, text: '5 100 $, 3 gemy, Vote klíč', commands: ['eco give %player% 5100', 'gems give %player% 3', 'phoenixc giveKey vote %player% 1']}
   25:
-    free: {icon: TRIPWIRE_HOOK, text: '3 500 $, 2× Vote klíč', commands: ['eco give %player% 3500', 'phoenixc giveKey vote %player% 2']}
-    premium: {icon: PACKED_ICE, text: '7 000 $, 18 gemů, Mystic klíč, GLACIAL VIP na 7 dní', commands: ['eco give %player% 7000', 'gems give %player% 3', 'gems give %player% 15', 'phoenixc giveKey mystic %player% 1', 'lp user %player% parent addtemp glacial 7d accumulate']}
+    free: {icon: NETHER_STAR, text: '2 800 $, Master klíč', commands: ['eco give %player% 2800', 'phoenixc giveKey master %player% 1']}
+    premium: {icon: PACKED_ICE, text: '5 250 $, 3 gemy, 2× Glacial klíč, GLACIAL VIP na 7 dní', commands: ['eco give %player% 5250', 'gems give %player% 3', 'phoenixc giveKey glacial %player% 2', 'lp user %player% parent addtemp glacial 7d accumulate']}
   26:
-    free: {icon: GOLD_NUGGET, text: '3 600 $', commands: ['eco give %player% 3600']}
-    premium: {icon: GOLD_INGOT, text: '7 200 $, 3 gemy', commands: ['eco give %player% 7200', 'gems give %player% 3']}
+    free: {icon: GOLD_NUGGET, text: '2 880 $', commands: ['eco give %player% 2880']}
+    premium: {icon: TRIPWIRE_HOOK, text: '5 400 $, 3 gemy, Vote klíč', commands: ['eco give %player% 5400', 'gems give %player% 3', 'phoenixc giveKey vote %player% 1']}
   27:
-    free: {icon: GOLD_NUGGET, text: '3 700 $', commands: ['eco give %player% 3700']}
-    premium: {icon: GOLD_INGOT, text: '7 400 $, 3 gemy', commands: ['eco give %player% 7400', 'gems give %player% 3']}
+    free: {icon: GOLD_NUGGET, text: '2 960 $', commands: ['eco give %player% 2960']}
+    premium: {icon: GOLD_INGOT, text: '5 550 $, 3 gemy', commands: ['eco give %player% 5550', 'gems give %player% 3']}
   28:
-    free: {icon: GOLD_NUGGET, text: '3 800 $', commands: ['eco give %player% 3800']}
-    premium: {icon: GOLD_INGOT, text: '7 600 $, 3 gemy', commands: ['eco give %player% 7600', 'gems give %player% 3']}
+    free: {icon: EMERALD, text: '3 040 $, 15 gemů', commands: ['eco give %player% 3040', 'gems give %player% 15']}
+    premium: {icon: TOTEM_OF_UNDYING, text: '5 700 $, 3 gemy, Vote klíč, 2× Totem nesmrtelnosti', commands: ['eco give %player% 5700', 'gems give %player% 3', 'phoenixc giveKey vote %player% 1', 'give %player% totem_of_undying 2']}
   29:
-    free: {icon: GOLD_NUGGET, text: '3 900 $', commands: ['eco give %player% 3900']}
-    premium: {icon: GOLD_INGOT, text: '7 800 $, 3 gemy', commands: ['eco give %player% 7800', 'gems give %player% 3']}
+    free: {icon: GOLD_NUGGET, text: '3 120 $', commands: ['eco give %player% 3120']}
+    premium: {icon: GOLD_INGOT, text: '5 850 $, 3 gemy', commands: ['eco give %player% 5850', 'gems give %player% 3']}
   30:
-    free: {icon: ENDER_EYE, text: '4 000 $, 2× Vote klíč, Mystic klíč', commands: ['eco give %player% 4000', 'phoenixc giveKey vote %player% 2', 'phoenixc giveKey mystic %player% 1']}
-    premium: {icon: END_CRYSTAL, text: '8 000 $, 18 gemů, Mystic klíč, Master klíč', commands: ['eco give %player% 8000', 'gems give %player% 3', 'gems give %player% 15', 'phoenixc giveKey mystic %player% 1', 'phoenixc giveKey master %player% 1']}
+    free: {icon: PACKED_ICE, text: '3 200 $, 2× Glacial klíč, Mystic klíč', commands: ['eco give %player% 3200', 'phoenixc giveKey glacial %player% 2', 'phoenixc giveKey mystic %player% 1']}
+    premium: {icon: SPAWNER, text: '6 000 $, 3 gemy, Vote klíč, 2× Master klíč, Spawner (blaze)', commands: ['eco give %player% 6000', 'gems give %player% 3', 'phoenixc giveKey vote %player% 1', 'phoenixc giveKey master %player% 2', 'give %player% spawner 1', 'give %player% blaze_spawn_egg 1']}
   31:
-    free: {icon: GOLD_NUGGET, text: '4 100 $', commands: ['eco give %player% 4100']}
-    premium: {icon: GOLD_INGOT, text: '8 200 $, 3 gemy', commands: ['eco give %player% 8200', 'gems give %player% 3']}
+    free: {icon: GOLD_NUGGET, text: '3 280 $', commands: ['eco give %player% 3280']}
+    premium: {icon: GOLD_INGOT, text: '6 150 $, 3 gemy', commands: ['eco give %player% 6150', 'gems give %player% 3']}
   32:
-    free: {icon: GOLD_NUGGET, text: '4 200 $', commands: ['eco give %player% 4200']}
-    premium: {icon: GOLD_INGOT, text: '8 400 $, 3 gemy', commands: ['eco give %player% 8400', 'gems give %player% 3']}
+    free: {icon: GOLD_NUGGET, text: '3 360 $', commands: ['eco give %player% 3360']}
+    premium: {icon: TRIPWIRE_HOOK, text: '6 300 $, 3 gemy, Vote klíč', commands: ['eco give %player% 6300', 'gems give %player% 3', 'phoenixc giveKey vote %player% 1']}
   33:
-    free: {icon: GOLD_NUGGET, text: '4 300 $', commands: ['eco give %player% 4300']}
-    premium: {icon: GOLD_INGOT, text: '8 600 $, 3 gemy', commands: ['eco give %player% 8600', 'gems give %player% 3']}
+    free: {icon: GOLD_NUGGET, text: '3 440 $', commands: ['eco give %player% 3440']}
+    premium: {icon: PACKED_ICE, text: '6 450 $, 3 gemy, 3× Glacial klíč', commands: ['eco give %player% 6450', 'gems give %player% 3', 'phoenixc giveKey glacial %player% 3']}
   34:
-    free: {icon: GOLD_NUGGET, text: '4 400 $', commands: ['eco give %player% 4400']}
-    premium: {icon: GOLD_INGOT, text: '8 800 $, 3 gemy', commands: ['eco give %player% 8800', 'gems give %player% 3']}
+    free: {icon: GOLD_NUGGET, text: '3 520 $', commands: ['eco give %player% 3520']}
+    premium: {icon: TRIPWIRE_HOOK, text: '6 600 $, 3 gemy, Vote klíč', commands: ['eco give %player% 6600', 'gems give %player% 3', 'phoenixc giveKey vote %player% 1']}
   35:
-    free: {icon: TRIPWIRE_HOOK, text: '4 500 $, 2× Vote klíč', commands: ['eco give %player% 4500', 'phoenixc giveKey vote %player% 2']}
-    premium: {icon: AMETHYST_SHARD, text: '9 000 $, 18 gemů, Mystic klíč', commands: ['eco give %player% 9000', 'gems give %player% 3', 'gems give %player% 15', 'phoenixc giveKey mystic %player% 1']}
+    free: {icon: SPAWNER, text: '3 600 $, Spawner (kráva)', commands: ['eco give %player% 3600', 'give %player% spawner 1', 'give %player% cow_spawn_egg 1']}
+    premium: {icon: AMETHYST_BLOCK, text: '6 750 $, 3 gemy, 40 gemů, 2× Mystic klíč', commands: ['eco give %player% 6750', 'gems give %player% 3', 'gems give %player% 40', 'phoenixc giveKey mystic %player% 2']}
   36:
-    free: {icon: GOLD_NUGGET, text: '4 600 $', commands: ['eco give %player% 4600']}
-    premium: {icon: GOLD_INGOT, text: '9 200 $, 3 gemy', commands: ['eco give %player% 9200', 'gems give %player% 3']}
+    free: {icon: GOLD_NUGGET, text: '3 680 $', commands: ['eco give %player% 3680']}
+    premium: {icon: TRIPWIRE_HOOK, text: '6 900 $, 3 gemy, Vote klíč', commands: ['eco give %player% 6900', 'gems give %player% 3', 'phoenixc giveKey vote %player% 1']}
   37:
-    free: {icon: GOLD_NUGGET, text: '4 700 $', commands: ['eco give %player% 4700']}
-    premium: {icon: GOLD_INGOT, text: '9 400 $, 3 gemy', commands: ['eco give %player% 9400', 'gems give %player% 3']}
+    free: {icon: GOLD_NUGGET, text: '3 760 $', commands: ['eco give %player% 3760']}
+    premium: {icon: GOLD_INGOT, text: '7 050 $, 3 gemy', commands: ['eco give %player% 7050', 'gems give %player% 3']}
   38:
-    free: {icon: GOLD_NUGGET, text: '4 800 $', commands: ['eco give %player% 4800']}
-    premium: {icon: GOLD_INGOT, text: '9 600 $, 3 gemy', commands: ['eco give %player% 9600', 'gems give %player% 3']}
+    free: {icon: TRIPWIRE_HOOK, text: '3 840 $, 4× Vote klíč', commands: ['eco give %player% 3840', 'phoenixc giveKey vote %player% 4']}
+    premium: {icon: ENCHANTED_GOLDEN_APPLE, text: '7 200 $, 3 gemy, Vote klíč, 3× Enchantované zlaté jablko', commands: ['eco give %player% 7200', 'gems give %player% 3', 'phoenixc giveKey vote %player% 1', 'give %player% enchanted_golden_apple 3']}
   39:
-    free: {icon: GOLD_NUGGET, text: '4 900 $', commands: ['eco give %player% 4900']}
-    premium: {icon: GOLD_INGOT, text: '9 800 $, 3 gemy', commands: ['eco give %player% 9800', 'gems give %player% 3']}
+    free: {icon: GOLD_NUGGET, text: '3 920 $', commands: ['eco give %player% 3920']}
+    premium: {icon: GOLD_INGOT, text: '7 350 $, 3 gemy', commands: ['eco give %player% 7350', 'gems give %player% 3']}
   40:
-    free: {icon: ENDER_EYE, text: '5 000 $, 2× Vote klíč, Mystic klíč', commands: ['eco give %player% 5000', 'phoenixc giveKey vote %player% 2', 'phoenixc giveKey mystic %player% 1']}
-    premium: {icon: END_CRYSTAL, text: '10 000 $, 18 gemů, Mystic klíč, Master klíč', commands: ['eco give %player% 10000', 'gems give %player% 3', 'gems give %player% 15', 'phoenixc giveKey mystic %player% 1', 'phoenixc giveKey master %player% 1']}
+    free: {icon: NETHER_STAR, text: '4 000 $, Master klíč, 25 gemů', commands: ['eco give %player% 4000', 'phoenixc giveKey master %player% 1', 'gems give %player% 25']}
+    premium: {icon: BEACON, text: '7 500 $, 3 gemy, Vote klíč, 2× Master klíč, 50 gemů, GLACIAL VIP na 14 dní', commands: ['eco give %player% 7500', 'gems give %player% 3', 'phoenixc giveKey vote %player% 1', 'phoenixc giveKey master %player% 2', 'gems give %player% 50', 'lp user %player% parent addtemp glacial 14d accumulate']}
   41:
-    free: {icon: GOLD_NUGGET, text: '5 100 $', commands: ['eco give %player% 5100']}
-    premium: {icon: GOLD_INGOT, text: '10 200 $, 3 gemy', commands: ['eco give %player% 10200', 'gems give %player% 3']}
+    free: {icon: GOLD_NUGGET, text: '4 080 $', commands: ['eco give %player% 4080']}
+    premium: {icon: GOLD_INGOT, text: '7 650 $, 3 gemy', commands: ['eco give %player% 7650', 'gems give %player% 3']}
   42:
-    free: {icon: GOLD_NUGGET, text: '5 200 $', commands: ['eco give %player% 5200']}
-    premium: {icon: GOLD_INGOT, text: '10 400 $, 3 gemy', commands: ['eco give %player% 10400', 'gems give %player% 3']}
+    free: {icon: GOLD_NUGGET, text: '4 160 $', commands: ['eco give %player% 4160']}
+    premium: {icon: TRIPWIRE_HOOK, text: '7 800 $, 3 gemy, Vote klíč', commands: ['eco give %player% 7800', 'gems give %player% 3', 'phoenixc giveKey vote %player% 1']}
   43:
-    free: {icon: GOLD_NUGGET, text: '5 300 $', commands: ['eco give %player% 5300']}
-    premium: {icon: GOLD_INGOT, text: '10 600 $, 3 gemy', commands: ['eco give %player% 10600', 'gems give %player% 3']}
+    free: {icon: GOLD_NUGGET, text: '4 240 $', commands: ['eco give %player% 4240']}
+    premium: {icon: SPAWNER, text: '7 950 $, 3 gemy, Spawner (železný golem)', commands: ['eco give %player% 7950', 'gems give %player% 3', 'give %player% spawner 1', 'give %player% iron_golem_spawn_egg 1']}
   44:
-    free: {icon: GOLD_NUGGET, text: '5 400 $', commands: ['eco give %player% 5400']}
-    premium: {icon: GOLD_INGOT, text: '10 800 $, 3 gemy', commands: ['eco give %player% 10800', 'gems give %player% 3']}
+    free: {icon: GOLD_NUGGET, text: '4 320 $', commands: ['eco give %player% 4320']}
+    premium: {icon: TRIPWIRE_HOOK, text: '8 100 $, 3 gemy, Vote klíč', commands: ['eco give %player% 8100', 'gems give %player% 3', 'phoenixc giveKey vote %player% 1']}
   45:
-    free: {icon: TRIPWIRE_HOOK, text: '5 500 $, 2× Vote klíč', commands: ['eco give %player% 5500', 'phoenixc giveKey vote %player% 2']}
-    premium: {icon: AMETHYST_SHARD, text: '11 000 $, 18 gemů, Mystic klíč', commands: ['eco give %player% 11000', 'gems give %player% 3', 'gems give %player% 15', 'phoenixc giveKey mystic %player% 1']}
+    free: {icon: PACKED_ICE, text: '4 400 $, 3× Glacial klíč', commands: ['eco give %player% 4400', 'phoenixc giveKey glacial %player% 3']}
+    premium: {icon: PACKED_ICE, text: '8 250 $, 3 gemy, 4× Glacial klíč, 30 gemů', commands: ['eco give %player% 8250', 'gems give %player% 3', 'phoenixc giveKey glacial %player% 4', 'gems give %player% 30']}
   46:
-    free: {icon: GOLD_NUGGET, text: '5 600 $', commands: ['eco give %player% 5600']}
-    premium: {icon: GOLD_INGOT, text: '11 200 $, 3 gemy', commands: ['eco give %player% 11200', 'gems give %player% 3']}
+    free: {icon: GOLD_NUGGET, text: '4 480 $', commands: ['eco give %player% 4480']}
+    premium: {icon: TRIPWIRE_HOOK, text: '8 400 $, 3 gemy, Vote klíč', commands: ['eco give %player% 8400', 'gems give %player% 3', 'phoenixc giveKey vote %player% 1']}
   47:
-    free: {icon: GOLD_NUGGET, text: '5 700 $', commands: ['eco give %player% 5700']}
-    premium: {icon: GOLD_INGOT, text: '11 400 $, 3 gemy', commands: ['eco give %player% 11400', 'gems give %player% 3']}
+    free: {icon: GOLD_NUGGET, text: '4 560 $', commands: ['eco give %player% 4560']}
+    premium: {icon: GOLD_INGOT, text: '8 550 $, 3 gemy', commands: ['eco give %player% 8550', 'gems give %player% 3']}
   48:
-    free: {icon: GOLD_NUGGET, text: '5 800 $', commands: ['eco give %player% 5800']}
-    premium: {icon: GOLD_INGOT, text: '11 600 $, 3 gemy', commands: ['eco give %player% 11600', 'gems give %player% 3']}
+    free: {icon: GOLD_NUGGET, text: '4 640 $', commands: ['eco give %player% 4640']}
+    premium: {icon: NETHER_STAR, text: '8 700 $, 3 gemy, Vote klíč, 2× Master klíč', commands: ['eco give %player% 8700', 'gems give %player% 3', 'phoenixc giveKey vote %player% 1', 'phoenixc giveKey master %player% 2']}
   49:
-    free: {icon: GOLD_NUGGET, text: '5 900 $', commands: ['eco give %player% 5900']}
-    premium: {icon: GOLD_INGOT, text: '11 800 $, 3 gemy', commands: ['eco give %player% 11800', 'gems give %player% 3']}
+    free: {icon: GOLD_NUGGET, text: '4 720 $', commands: ['eco give %player% 4720']}
+    premium: {icon: GOLD_INGOT, text: '8 850 $, 3 gemy', commands: ['eco give %player% 8850', 'gems give %player% 3']}
   50:
-    free: {icon: NETHER_STAR, text: '6 000 $, 2× Vote klíč, Master klíč', commands: ['eco give %player% 6000', 'phoenixc giveKey vote %player% 2', 'phoenixc giveKey master %player% 1']}
-    premium: {icon: DRAGON_EGG, text: '12 000 $, 18 gemů, Mystic klíč, 3× Master klíč, 100 gemů, Exkluzivní odznak ❄ za nickem', commands: ['eco give %player% 12000', 'gems give %player% 3', 'gems give %player% 15', 'phoenixc giveKey mystic %player% 1', 'phoenixc giveKey master %player% 3', 'gems give %player% 100', 'lp user %player% meta setsuffix 60 " &#7fe7ff❄"']}
+    free: {icon: DRAGON_HEAD, text: '4 800 $, 2× Master klíč, 50 gemů', commands: ['eco give %player% 4800', 'phoenixc giveKey master %player% 2', 'gems give %player% 50']}
+    premium: {icon: DRAGON_EGG, text: '9 000 $, 3 gemy, Vote klíč, 3× Master klíč, 150 gemů, GLACIAL VIP na 30 dní, odznak ❄ za nickem navždy', commands: ['eco give %player% 9000', 'gems give %player% 3', 'phoenixc giveKey vote %player% 1', 'phoenixc giveKey master %player% 3', 'gems give %player% 150', 'lp user %player% parent addtemp glacial 30d accumulate', 'lp user %player% meta setsuffix 60 " &#7fe7ff❄"']}

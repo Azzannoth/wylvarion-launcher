@@ -337,60 +337,103 @@ public final class WylPass extends JavaPlugin implements Listener {
         return "<#5BC8FF>" + "|".repeat(Math.max(0, f)) + "<dark_gray>" + "|".repeat(Math.max(0, n - f));
     }
 
+    static final int PER = 7;
+
+    private ItemStack pane(Material m, String name) { return item(m, name, List.of(), false, 1); }
+
     void open(Player p, int page) {
         rotate();
         PData d = pd(p);
-        int lvl = level(d), pages = (maxLevel() + 8) / 9;
-        if (page < 0) page = Math.min(pages - 1, Math.max(0, lvl == maxLevel() ? lvl / 9 - 1 : lvl / 9));
+        int lvl = level(d), pages = (maxLevel() + PER - 1) / PER;
+        if (page < 0) {
+            int first = 1; // první nevyzvednutá dosažená úroveň, jinak aktuální
+            for (int L = 1; L <= lvl; L++) if (!d.free.contains(L) || (premium(p) && !d.prem.contains(L))) { first = L; break; } else first = Math.min(maxLevel(), lvl + 1);
+            if (lvl == 0) first = 1;
+            page = (first - 1) / PER;
+        }
         page = Math.max(0, Math.min(pages - 1, page));
         Gui g = new Gui(page);
-        Inventory inv = Bukkit.createInventory(g, 54, MM.deserialize("<dark_gray>Wylvarion Pass · " + seasonName()));
+        Inventory inv = Bukkit.createInventory(g, 54, MM.deserialize("<#1e6f9a>❄ <#2b2140><b>Wylvarion Pass</b> <#5a4a7a>· úrovně " + (page * PER + 1) + "–" + Math.min(maxLevel(), page * PER + PER)));
         g.inv = inv;
-        ItemStack glass = item(Material.BLACK_STAINED_GLASS_PANE, " ", List.of(), false, 1);
-        for (int i = 0; i < 54; i++) inv.setItem(i, glass);
-
         boolean prem = premium(p);
+        ItemStack edgeB = pane(Material.LIGHT_BLUE_STAINED_GLASS_PANE, " "), edgeD = pane(Material.BLACK_STAINED_GLASS_PANE, " "), edgeY = pane(Material.YELLOW_STAINED_GLASS_PANE, " ");
+        for (int i = 0; i < 54; i++) inv.setItem(i, edgeD);
+        for (int i = 0; i < 9; i++) inv.setItem(i, i % 2 == 0 ? edgeB : pane(Material.CYAN_STAINED_GLASS_PANE, " "));
+
         int inLvl = lvl >= maxLevel() ? xpPerLevel() : d.xp % xpPerLevel();
         long daysLeft = Math.max(0, Duration.between(LocalDate.now(PRAGUE).atStartOfDay(), seasonEnd().plusDays(1).atStartOfDay()).toDays());
-        inv.setItem(4, item(Material.NETHER_STAR, "<gradient:#5BC8FF:#c084fc><b>Wylvarion Pass</b></gradient> <gray>– " + seasonName(), List.of(
-                "<gray>Úroveň: <white><b>" + lvl + "</b><gray> / " + maxLevel(),
-                bar(inGeneral(lvl, inLvl), xpPerLevel()) + " <gray>" + inLvl + "/" + xpPerLevel() + " XP",
+        inv.setItem(4, item(Material.NETHER_STAR, "<gradient:#7fe7ff:#c084fc><b>Wylvarion Pass</b></gradient> <gray>· " + seasonName(), List.of(
                 "",
-                "<gray>Pass: " + (prem ? "<#ffd54a><b>PREMIUM ✔</b>" : "<white>Free <dark_gray>(" + getConfig().getString("season.premium-text", "") + ")"),
+                "<gray>Tvoje úroveň: <white><b>" + lvl + "</b> <dark_gray>/ " + maxLevel(),
+                bar(inLvl, xpPerLevel()) + " <gray>" + inLvl + "/" + xpPerLevel() + " XP",
+                "",
+                "<gray>Pass: " + (prem ? "<#ffd54a><b>★ PREMIUM</b>" : "<#7fe7ff>FREE"),
                 "<gray>Sezóna končí za <white>" + daysLeft + " dní",
                 "",
-                "<dark_gray>XP získáš za výzvy a za čas strávený hraním."), true, 1));
-        inv.setItem(0, item(Material.EXPERIENCE_BOTTLE, "<#5BC8FF>Jak získat XP", List.of(
-                "<gray>• Denní výzva: <white>+" + getConfig().getInt("season.daily-xp", 200) + " XP",
-                "<gray>• Týdenní výzva: <white>+" + getConfig().getInt("season.weekly-xp", 800) + " XP",
-                "<gray>• Hraní: <white>" + getConfig().getInt("season.playtime-xp-per-minute", 1) + " XP/min <dark_gray>(max " + getConfig().getInt("season.playtime-xp-daily-cap", 120) + " denně)"), false, 1));
-        inv.setItem(8, item(Material.GOLDEN_HELMET, "<#ffd54a>Žebříček passu", List.of("<gray>Klikni pro TOP 10 hráčů"), false, 1));
+                "<dark_gray>XP za výzvy a za čas ve hře"), true, Math.max(1, lvl)));
 
-        // denní
+        // popisky řad
+        inv.setItem(9, item(Material.LIGHT_BLUE_BANNER, "<#7fe7ff><b>FREE</b>", List.of("<gray>Odměny pro všechny hráče"), false, 1));
+        inv.setItem(18, item(Material.EXPERIENCE_BOTTLE, "<white><b>Úrovně</b>", List.of("<gray>Zelená = dosažená", "<gray>Žlutá = právě plníš"), false, 1));
+        inv.setItem(27, item(prem ? Material.YELLOW_BANNER : Material.GRAY_BANNER, "<#ffd54a><b>★ PREMIUM</b>", prem ? List.of("<gray>Máš odemčeno ✔") : List.of("<gray>Odemkni premium pass", "<gray>a získej i tuhle řadu"), prem, 1));
+        inv.setItem(17, edgeB); inv.setItem(26, pane(Material.WHITE_STAINED_GLASS_PANE, " ")); inv.setItem(35, edgeY);
+
+        for (int i = 0; i < PER; i++) {
+            int L = page * PER + i + 1;
+            if (L > maxLevel()) { inv.setItem(10 + i, pane(Material.GRAY_STAINED_GLASS_PANE, " ")); inv.setItem(19 + i, pane(Material.GRAY_STAINED_GLASS_PANE, " ")); inv.setItem(28 + i, pane(Material.GRAY_STAINED_GLASS_PANE, " ")); continue; }
+            inv.setItem(10 + i, rewardItem(L, false, lvl, d.free.contains(L), true));
+            Material st = lvl >= L ? Material.LIME_STAINED_GLASS_PANE : (L == lvl + 1 ? Material.YELLOW_STAINED_GLASS_PANE : Material.GRAY_STAINED_GLASS_PANE);
+            List<String> sl = new ArrayList<>();
+            if (lvl >= L) sl.add("<#36f397>✔ Dosaženo");
+            else if (L == lvl + 1) { sl.add(bar(inLvl, xpPerLevel())); sl.add("<gray>Chybí <white>" + (xpPerLevel() - inLvl) + " XP"); }
+            else sl.add("<gray>Chybí <white>" + ((L * xpPerLevel()) - d.xp) + " XP");
+            inv.setItem(19 + i, item(st, (lvl >= L ? "<#36f397>" : L == lvl + 1 ? "<#ffd54a>" : "<gray>") + "<b>Úroveň " + L + "</b>", sl, false, L));
+            inv.setItem(28 + i, rewardItem(L, true, lvl, d.prem.contains(L), prem));
+        }
+        for (int i = 36; i < 45; i++) inv.setItem(i, i % 2 == 0 ? pane(Material.BLUE_STAINED_GLASS_PANE, " ") : edgeD);
+
+        inv.setItem(45, page > 0 ? item(Material.SPECTRAL_ARROW, "<white>← Předchozí", List.of("<gray>Úrovně " + ((page - 1) * PER + 1) + "–" + (page * PER)), false, 1) : edgeD);
+        inv.setItem(53, page < pages - 1 ? item(Material.SPECTRAL_ARROW, "<white>Další →", List.of("<gray>Úrovně " + ((page + 1) * PER + 1) + "–" + Math.min(maxLevel(), (page + 2) * PER)), false, 1) : edgeD);
+        int dd = 0; for (Challenge c : daily) if (d.dDone.contains(c.id())) dd++;
+        int wd = 0; for (Challenge c : weekly) if (d.wDone.contains(c.id())) wd++;
+        inv.setItem(46, item(Material.WRITABLE_BOOK, "<#7fe7ff><b>Výzvy</b>", List.of("<gray>Denní: <white>" + dd + "/" + daily.size(), "<gray>Týdenní: <white>" + wd + "/" + weekly.size(), "", "<#36f397>▶ Klikni pro výzvy"), dd < daily.size(), 1));
+        int claimable = 0;
+        for (int L = 1; L <= lvl; L++) { if (!d.free.contains(L)) claimable++; if (prem && !d.prem.contains(L)) claimable++; }
+        inv.setItem(48, item(claimable > 0 ? Material.CHEST_MINECART : Material.MINECART, claimable > 0 ? "<#36f397><b>Vyzvednout vše</b> <gray>(" + claimable + ")" : "<gray>Nic k vyzvednutí", List.of("<gray>Vyzvedne všechny dosažené odměny"), claimable > 0, Math.max(1, claimable)));
+        inv.setItem(49, item(Material.BARRIER, "<red>Zavřít", List.of(), false, 1));
+        inv.setItem(50, item(Material.GOLDEN_HELMET, "<#ffd54a>Žebříček", List.of("<gray>TOP 10 hráčů sezóny"), false, 1));
+        inv.setItem(52, item(prem ? Material.GOLD_BLOCK : Material.GOLD_INGOT, prem ? "<#ffd54a><b>★ Máš PREMIUM</b>" : "<#ffd54a><b>★ Premium pass</b>",
+                prem ? List.of("<gray>Díky za podporu serveru ❤") : List.of("<gray>Odemkne žlutou řadu: Master klíče,", "<gray>spawnery, Elytru, Glacial VIP,", "<gray>auru Ledová Vánice a odznak ❄.", "", "<white>" + getConfig().getString("season.premium-text", "")), prem, 1));
+        p.openInventory(inv);
+        p.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.6f, 1.4f);
+    }
+
+    static final class ChGui implements InventoryHolder {
+        Inventory inv;
+        @Override public Inventory getInventory() { return inv; }
+    }
+
+    void openChallenges(Player p) {
+        rotate();
+        PData d = pd(p);
+        ChGui g = new ChGui();
+        Inventory inv = Bukkit.createInventory(g, 45, MM.deserialize("<#1e6f9a>❄ <#2b2140><b>Výzvy passu</b>"));
+        g.inv = inv;
+        ItemStack dark = pane(Material.BLACK_STAINED_GLASS_PANE, " ");
+        for (int i = 0; i < 45; i++) inv.setItem(i, dark);
+        for (int i = 0; i < 9; i++) inv.setItem(i, pane(i % 2 == 0 ? Material.YELLOW_STAINED_GLASS_PANE : Material.ORANGE_STAINED_GLASS_PANE, " "));
         Duration toMidnight = Duration.between(ZonedDateTime.now(PRAGUE), LocalDate.now(PRAGUE).plusDays(1).atStartOfDay(PRAGUE));
-        inv.setItem(9, item(Material.SUNFLOWER, "<#ffd54a><b>Denní výzvy</b>", List.of("<gray>Nové za <white>" + toMidnight.toHours() + " h " + toMidnight.toMinutesPart() + " min"), false, 1));
-        int s = 10;
-        for (Challenge c : daily) inv.setItem(s++, chItem(c, d.d.getOrDefault(c.id(), 0), d.dDone.contains(c.id()), getConfig().getInt("season.daily-xp", 200)));
-        // týdenní
+        inv.setItem(4, item(Material.SUNFLOWER, "<#ffd54a><b>Denní výzvy</b>", List.of("<gray>Každá za <#5BC8FF>+" + getConfig().getInt("season.daily-xp", 200) + " XP", "<gray>Nové za <white>" + toMidnight.toHours() + " h " + toMidnight.toMinutesPart() + " min"), false, 1));
+        int[] ds = {11, 13, 15};
+        for (int i = 0; i < daily.size() && i < ds.length; i++) { Challenge c = daily.get(i); inv.setItem(ds[i], chItem(c, d.d.getOrDefault(c.id(), 0), d.dDone.contains(c.id()), getConfig().getInt("season.daily-xp", 200))); }
+        for (int i = 18; i < 27; i++) inv.setItem(i, pane(i % 2 == 0 ? Material.PURPLE_STAINED_GLASS_PANE : Material.MAGENTA_STAINED_GLASS_PANE, " "));
         LocalDate nextMon = LocalDate.now(PRAGUE).with(java.time.temporal.TemporalAdjusters.next(DayOfWeek.MONDAY));
         Duration toWeek = Duration.between(ZonedDateTime.now(PRAGUE), nextMon.atStartOfDay(PRAGUE));
-        inv.setItem(18, item(Material.CLOCK, "<#c084fc><b>Týdenní výzvy</b>", List.of("<gray>Nové za <white>" + toWeek.toDays() + " d " + toWeek.toHoursPart() + " h"), false, 1));
-        s = 19;
-        for (Challenge c : weekly) inv.setItem(s++, chItem(c, d.w.getOrDefault(c.id(), 0), d.wDone.contains(c.id()), getConfig().getInt("season.weekly-xp", 800)));
-
-        // úrovně
-        for (int i = 0; i < 9; i++) {
-            int L = page * 9 + i + 1;
-            if (L > maxLevel()) break;
-            inv.setItem(27 + i, rewardItem(L, false, lvl, d.free.contains(L), true));
-            inv.setItem(36 + i, rewardItem(L, true, lvl, d.prem.contains(L), prem));
-        }
-        inv.setItem(45, page > 0 ? item(Material.ARROW, "<white>← Předchozí", List.of("<gray>Úrovně " + ((page - 1) * 9 + 1) + "–" + (page * 9)), false, 1) : glass);
-        inv.setItem(53, page < pages - 1 ? item(Material.ARROW, "<white>Další →", List.of("<gray>Úrovně " + ((page + 1) * 9 + 1) + "–" + Math.min(maxLevel(), (page + 2) * 9)), false, 1) : glass);
-        inv.setItem(48, item(Material.LIME_DYE, "<#36f397>Vyzvednout vše", List.of("<gray>Vyzvedne všechny dostupné odměny"), false, 1));
-        inv.setItem(49, item(Material.BARRIER, "<red>Zavřít", List.of(), false, 1));
-        inv.setItem(50, item(prem ? Material.GOLD_BLOCK : Material.GOLD_NUGGET, prem ? "<#ffd54a><b>Máš PREMIUM ✔</b>" : "<#ffd54a><b>Premium pass</b>",
-                prem ? List.of("<gray>Odemčené všechny premium odměny") : List.of("<gray>Odemkne horní řadu odměn: víc peněz,", "<gray>gemy, Master klíče, Glacial VIP", "<gray>a exkluzivní odznak ❄ na úrovni 50.", "", "<white>" + getConfig().getString("season.premium-text", "")), prem, 1));
+        inv.setItem(22, item(Material.CLOCK, "<#c084fc><b>Týdenní výzvy</b>", List.of("<gray>Každá za <#5BC8FF>+" + getConfig().getInt("season.weekly-xp", 800) + " XP", "<gray>Nové za <white>" + toWeek.toDays() + " d " + toWeek.toHoursPart() + " h"), false, 1));
+        int[] ws = {29, 30, 31, 32, 33};
+        for (int i = 0; i < weekly.size() && i < ws.length; i++) { Challenge c = weekly.get(i); inv.setItem(ws[i], chItem(c, d.w.getOrDefault(c.id(), 0), d.wDone.contains(c.id()), getConfig().getInt("season.weekly-xp", 800))); }
+        inv.setItem(40, item(Material.SPECTRAL_ARROW, "<white>← Zpět na pass", List.of(), false, 1));
+        inv.setItem(36, item(Material.EXPERIENCE_BOTTLE, "<#7fe7ff>XP za hraní", List.of("<gray>" + getConfig().getInt("season.playtime-xp-per-minute", 1) + " XP za minutu aktivní hry", "<gray>max " + getConfig().getInt("season.playtime-xp-daily-cap", 120) + " XP denně (AFK se nepočítá)"), false, 1));
         p.openInventory(inv);
     }
 
@@ -398,28 +441,31 @@ public final class WylPass extends JavaPlugin implements Listener {
 
     private ItemStack chItem(Challenge c, int v, boolean done, int xp) {
         List<String> lore = new ArrayList<>();
+        lore.add("");
         lore.add(bar(v, c.amount()) + " <gray>" + v + "/" + c.amount());
         lore.add("");
         lore.add("<gray>Odměna: <#5BC8FF>+" + xp + " Pass XP");
         if (done) lore.add("<#36f397><b>✔ SPLNĚNO</b>");
-        return item(done ? Material.LIME_STAINED_GLASS_PANE : c.icon(), (done ? "<#36f397>✔ " : "<white>") + c.name(), lore, false, 1);
+        return item(done ? Material.LIME_DYE : c.icon(), (done ? "<#36f397><b>✔ " : "<white><b>") + c.name(), lore, done, 1);
     }
 
     private ItemStack rewardItem(int L, boolean premRow, int lvl, boolean claimed, boolean unlocked) {
         ConfigurationSection r = getConfig().getConfigurationSection("levels." + L + "." + (premRow ? "premium" : "free"));
-        if (r == null) return item(Material.GRAY_STAINED_GLASS_PANE, "<gray>Úroveň " + L, List.of(), false, L);
+        if (r == null) return item(Material.GRAY_STAINED_GLASS_PANE, "<gray>Úroveň " + L, List.of(), false, 1);
         Material icon = Material.matchMaterial(r.getString("icon", "CHEST"));
         if (icon == null) icon = Material.CHEST;
         boolean reached = lvl >= L;
-        String state;
-        Material show = icon;
-        boolean glow = false;
-        if (claimed) { state = "<#36f397>✔ Vyzvednuto"; show = premRow ? Material.YELLOW_STAINED_GLASS_PANE : Material.LIME_STAINED_GLASS_PANE; }
-        else if (!unlocked) state = "<#ffd54a>🔒 Jen pro Premium";
-        else if (reached) { state = "<#36f397><b>▶ KLIKNI A VYZVEDNI</b>"; glow = true; }
-        else state = "<gray>Odemkne se na úrovni " + L;
-        String head = (premRow ? "<#ffd54a><b>PREMIUM</b> " : "<#5BC8FF><b>FREE</b> ") + "<white>· úroveň " + L;
-        return item(show, head, List.of("<gray>" + r.getString("text", ""), "", state), glow, L);
+        List<String> lore = new ArrayList<>();
+        lore.add("");
+        for (String part : r.getString("text", "").split(", ")) lore.add("<dark_gray>• <white>" + part);
+        lore.add("");
+        Material show = icon; boolean glow = false;
+        if (claimed) { lore.add("<#36f397>✔ Vyzvednuto"); show = premRow ? Material.YELLOW_STAINED_GLASS_PANE : Material.LIME_STAINED_GLASS_PANE; }
+        else if (!unlocked) { lore.add("<#ffd54a>🔒 Jen s Premium passem"); if (reached) glow = false; }
+        else if (reached) { lore.add("<#36f397><b>▶ Klikni a vyzvedni!</b>"); glow = true; }
+        else lore.add("<gray>🔒 Odemkne se na úrovni " + L);
+        String head = (premRow ? "<#ffd54a><b>★ Úroveň " + L + "</b>" : "<#7fe7ff><b>Úroveň " + L + "</b>") + (claimed ? " <#36f397>✔" : "");
+        return item(show, head, lore, glow, 1);
     }
 
     private boolean claim(Player p, PData d, int L, boolean premRow) {
@@ -442,34 +488,42 @@ public final class WylPass extends JavaPlugin implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onGuiClick(InventoryClickEvent e) {
-        if (!(e.getInventory().getHolder() instanceof Gui g)) return;
+        InventoryHolder h = e.getInventory().getHolder();
+        if (h instanceof ChGui) {
+            e.setCancelled(true);
+            if (e.getWhoClicked() instanceof Player p && e.getRawSlot() == 40) open(p, -1);
+            return;
+        }
+        if (!(h instanceof Gui g)) return;
         e.setCancelled(true);
         if (!(e.getWhoClicked() instanceof Player p) || e.getClickedInventory() != e.getInventory()) return;
         int slot = e.getRawSlot();
         PData d = pd(p);
-        if (slot == 45) { open(p, g.page - 1); return; }
-        if (slot == 53) { open(p, g.page + 1); return; }
-        if (slot == 49) { p.closeInventory(); return; }
-        if (slot == 8) { p.closeInventory(); top(p); return; }
-        if (slot == 48) {
-            int n = 0;
-            for (int L = 1; L <= level(d); L++) { if (claim(p, d, L, false)) n++; if (premium(p) && claim(p, d, L, true)) n++; }
-            p.playSound(p.getLocation(), n > 0 ? Sound.ENTITY_PLAYER_LEVELUP : Sound.BLOCK_NOTE_BLOCK_BASS, 0.8f, 1.2f);
-            if (n == 0) p.sendMessage(MM.deserialize(getConfig().getString("prefix", "") + "<gray>Teď nemáš co vyzvednout."));
-            open(p, g.page);
-            return;
+        switch (slot) {
+            case 45: open(p, g.page - 1); return;
+            case 53: open(p, g.page + 1); return;
+            case 49: p.closeInventory(); return;
+            case 50: p.closeInventory(); top(p); return;
+            case 46: openChallenges(p); return;
+            case 52: if (!premium(p)) { p.closeInventory(); p.sendMessage(MM.deserialize(getConfig().getString("prefix", "") + "<white>" + getConfig().getString("season.premium-text", ""))); } return;
+            case 48: {
+                int n = 0;
+                for (int L = 1; L <= level(d); L++) { if (claim(p, d, L, false)) n++; if (premium(p) && claim(p, d, L, true)) n++; }
+                p.playSound(p.getLocation(), n > 0 ? Sound.ENTITY_PLAYER_LEVELUP : Sound.BLOCK_NOTE_BLOCK_BASS, 0.8f, 1.2f);
+                open(p, g.page);
+                return;
+            }
         }
-        if (slot >= 27 && slot <= 44) {
-            boolean premRow = slot >= 36;
-            int L = g.page * 9 + (slot - (premRow ? 36 : 27)) + 1;
-            if (claim(p, d, L, premRow)) p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.2f);
-            else p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.6f, 0.8f);
-            open(p, g.page);
-        }
+        boolean freeRow = slot >= 10 && slot <= 16, premRow = slot >= 28 && slot <= 34;
+        if (!freeRow && !premRow) return;
+        int L = g.page * PER + (slot - (premRow ? 28 : 10)) + 1;
+        if (claim(p, d, L, premRow)) p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.2f);
+        else p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.6f, 0.8f);
+        open(p, g.page);
     }
 
     @EventHandler
-    public void onGuiDrag(InventoryDragEvent e) { if (e.getInventory().getHolder() instanceof Gui) e.setCancelled(true); }
+    public void onGuiDrag(InventoryDragEvent e) { if (e.getInventory().getHolder() instanceof Gui || e.getInventory().getHolder() instanceof ChGui) e.setCancelled(true); }
 
     // ---------- žebříček ----------
     List<Map.Entry<String, Integer>> ranking() {
