@@ -1282,7 +1282,7 @@
     watchInfluencer();
     liveLoad();
     setInterval(liveLoad, 120000);
-    if (xmasOn()) { document.documentElement.classList.add('xmas'); snow(); xmasLogo(); xmasLights(); xmasDrift(); xmasCountdown(); }
+    if (xmasOn()) { document.documentElement.classList.add('xmas'); snow(); xmasLights(); xmasDrift(); xmasCountdown(); }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
