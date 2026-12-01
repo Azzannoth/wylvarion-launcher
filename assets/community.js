@@ -1338,7 +1338,8 @@
       anchor.parentNode.insertBefore(s, anchor.nextSibling);
       s.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.go)));
     }
-    if (location.hash === '#akce' && typeof showPanel === 'function') showPanel('akce');
+    const navUrl = ((performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {}).name || '';
+    if ((location.hash === '#akce' || /#akce$/.test(navUrl)) && typeof showPanel === 'function') setTimeout(() => { showPanel('akce'); setTab('kolo'); }, 50);
     return true;
   }
 
