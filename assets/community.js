@@ -1658,18 +1658,10 @@
         <ul><li>15 Master klíčů, 27 Glacial a 18 Mystic klíčů</li><li>4 spawnery, Elytra, 2 Beacony, netherit</li><li>590 gemů a klíč u každé úrovně</li><li>Glacial VIP celkem 51 dní + aura Ledová Vánice</li><li>Odznak ❄ za nickem navždy (úroveň 50)</li></ul></div></div>
       <div class="pass-shop-r"><div class="pass-shop-price">${price()}</div><button class="btn btn-primary" data-pkg-id="pass_premium">Koupit Premium</button><small>Zapne se automaticky po zaplacení</small></div>`;
     head.parentNode.insertBefore(box, head);
-    const xm = document.createElement('div');
-    xm.id = 'xmasShopCard'; xm.className = 'pass-shop xmas-shop';
-    xm.innerHTML = `<div class="pass-shop-l"><span class="pass-shop-ic"><img src="${mc('firework_rocket')}" alt=""></span>
-        <div><small>Jen do Vánoc · limitka</small><h3>🎄 Vánoční klíč</h3>
-        <p>Otevírá <b>Vánoční bednu</b> na spawnu – nejsilnější výbavu sezóny.</p>
-        <ul><li>Vánoční set (silnější než Master)</li><li>Santa, Elfí a Perníčkový set</li><li>2× Master klíč, 150 gemů, 100 000 $</li><li>Elytra, Beacon, netherit, spawnery, Drakonin vejce</li></ul></div></div>
-      <div class="pass-shop-r xmas-btns"><button class="btn btn-primary" data-pkg-id="key_vanoce">1× za ${XMAS[0].czk} Kč</button><button class="btn btn-ghost" data-pkg-id="key_vanoce_5">5× za ${XMAS[1].czk} Kč</button><small>Klíč získáš i z kola štěstí</small></div>`;
-    box.parentNode.insertBefore(xm, box);
     return true;
   }
   function start() {
-    try { if (typeof KEY_BUNDLES !== 'undefined') for (const k of [PASS, ...XMAS]) if (!KEY_BUNDLES.some((x) => x.id === k.id)) KEY_BUNDLES.push(k); } catch (e) { /* nic */ }
+    try { if (typeof KEY_BUNDLES !== 'undefined') for (const k of [PASS]) if (!KEY_BUNDLES.some((x) => x.id === k.id)) KEY_BUNDLES.push(k); } catch (e) { /* nic */ }
     if (!shopCard()) setTimeout(start, 800);
     // tlačítko v záložce Pass
     const t = setInterval(() => {
@@ -1824,6 +1816,33 @@
     if (!setup()) { setTimeout(start, 600); return; }
     load();
     setInterval(load, 120000);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+
+/* =================== Hvězdičky vzácnosti u klíčů v obchodě =================== */
+(() => {
+  const STARS = { key_vanoce: 5, key_bloody: 5, key_glacial: 4, key_fallen: 4, key_inferno: 4, key_titan: 4, key_master: 4, pass_premium: 0, key_fresh: 3, key_mystic: 3, key_epic: 2, key_vote: 1 };
+  const LABEL = { 5: 'Limitka', 4: 'Sezónní', 3: 'Vzácný', 2: 'Neobvyklý', 1: 'Běžný' };
+  function decorate() {
+    document.querySelectorAll('.key-card').forEach((card) => {
+      if (card.querySelector('.key-stars')) return;
+      const id = (card.querySelector('[data-pkg-id]') || {}).dataset?.pkgId || '';
+      const base = id.replace(/_\d+$/, '');
+      const n = STARS[base];
+      if (!n) return;
+      const el = document.createElement('div');
+      el.className = 'key-stars s' + n;
+      el.innerHTML = `<span>${'★'.repeat(n)}<i>${'★'.repeat(5 - n)}</i></span><small>${LABEL[n]}</small>`;
+      const name = card.querySelector('.key-name');
+      if (name) name.after(el); else card.prepend(el);
+    });
+  }
+  function start() {
+    decorate();
+    const mount = document.getElementById('shop-tab-keys');
+    if (mount) new MutationObserver(decorate).observe(mount, { childList: true, subtree: true });
+    else setTimeout(start, 800);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
