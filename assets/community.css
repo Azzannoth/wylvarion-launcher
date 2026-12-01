@@ -663,3 +663,65 @@
 .ps-ms-r span{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.05em;padding:1px 7px;border-radius:6px;margin-right:6px;}
 .ps-ms-r span.f{background:rgba(91,200,255,.15);color:#5bc8ff;} .ps-ms-r span.p{background:rgba(255,213,74,.15);color:#ffd54a;}
 @media (max-width:900px){.ps-steps{grid-template-columns:1fr;}}
+
+/* ===== Záložka Akce a odměny ===== */
+.ak-tabs{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px;}
+.ak-tabs button{display:flex;align-items:center;gap:10px;padding:10px 18px 10px 10px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(180deg,var(--stone-2),var(--stone));color:var(--parchment-dim);font:700 15px var(--font-body);cursor:pointer;transition:.15s;}
+.ak-tabs button:hover{color:#fff;border-color:rgba(255,255,255,.25);}
+.ak-tabs button.is-on{color:#fff;border-color:rgba(255,213,74,.6);background:radial-gradient(circle at 0 0,rgba(255,213,74,.16),transparent 70%),linear-gradient(180deg,var(--stone-2),var(--stone));}
+.ak-ic{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:#8b8b8b;box-shadow:inset 2px 2px 0 #373737,inset -2px -2px 0 #fff;}
+.ak-ic img{width:22px;height:22px;image-rendering:pixelated;}
+.ak-load{color:var(--parchment-dim);font-weight:600;}
+.ak-pane .hp-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;}
+.hp-card .hp-ic img{width:26px;height:26px;image-rendering:pixelated;}
+.ak-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+.ak-strip button{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(180deg,var(--stone-2),var(--stone));color:#fff;text-align:left;cursor:pointer;transition:.15s;}
+.ak-strip button:hover{border-color:rgba(255,213,74,.55);transform:translateY(-2px);}
+.ak-strip img{width:32px;height:32px;image-rendering:pixelated;flex:none;}
+.ak-strip span{display:flex;flex-direction:column;gap:2px;min-width:0;}
+.ak-strip b{font-size:15px;} .ak-strip small{color:var(--parchment-dim);font-weight:600;font-size:12.5px;}
+.ak-strip i{margin-left:auto;font-style:normal;font-size:22px;color:var(--parchment-dim);}
+.ak-dot{color:#ff5577;animation:hpPulse 1.4s infinite;}
+@media (max-width:900px){.ak-strip{grid-template-columns:1fr;}}
+
+/* Kolo štěstí – Minecraft styl */
+.mw{display:grid;grid-template-columns:minmax(300px,440px) 1fr;gap:28px;align-items:start;padding:26px;border-radius:22px;background:linear-gradient(180deg,var(--stone-2),var(--stone));border:1px solid var(--line);}
+.mw-left{display:flex;flex-direction:column;align-items:center;gap:14px;}
+.mw-stage{position:relative;width:100%;aspect-ratio:1;}
+.mw-c{width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges;filter:drop-shadow(0 10px 0 rgba(0,0,0,.35));}
+.mw-pin{position:absolute;left:50%;top:-2%;width:9.4%;aspect-ratio:1/1.3;transform:translateX(-50%);z-index:2;image-rendering:pixelated;
+  background:linear-gradient(#fff6c8,#fff6c8) 37.5% 0/25% 12.5% no-repeat,linear-gradient(#ffd54a,#ffd54a) 12.5% 0/75% 37.5% no-repeat,linear-gradient(#ffd54a,#ffd54a) 25% 37.5%/50% 25% no-repeat,linear-gradient(#e8a52a,#e8a52a) 37.5% 62.5%/25% 25% no-repeat,linear-gradient(#000,#000) 0 0/100% 0 no-repeat;filter:drop-shadow(0 3px 0 rgba(0,0,0,.6));}
+.mw-hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:22%;aspect-ratio:1;border:0;padding:0;cursor:pointer;image-rendering:pixelated;
+  background:linear-gradient(135deg,#fff6a8 0 18%,transparent 18%),linear-gradient(315deg,#b8860b 0 18%,transparent 18%),repeating-linear-gradient(90deg,#f7d43a 0 12.5%,#eec22a 12.5% 25%),#f2c832;
+  box-shadow:inset 4px 4px 0 #fff3a0,inset -4px -4px 0 #b07d10,0 0 0 3px #3b2a05,0 6px 0 3px rgba(0,0,0,.35);transition:transform .12s;}
+.mw-hub span{font:400 clamp(20px,3vw,30px) 'Jersey 15',var(--font-display);color:#4a3203;text-shadow:2px 2px 0 #ffe98a;letter-spacing:.04em;}
+.mw-hub:hover{transform:translate(-50%,-50%) scale(1.05);}
+.mw-hub:active{transform:translate(-50%,-48%);}
+.mw-hub:disabled{cursor:wait;filter:saturate(.6);}
+.mw-hub.is-ready{animation:mwReady 1.6s steps(2) infinite;}
+@keyframes mwReady{50%{box-shadow:inset 4px 4px 0 #fff3a0,inset -4px -4px 0 #b07d10,0 0 0 3px #3b2a05,0 0 0 9px rgba(255,213,74,.35),0 6px 0 3px rgba(0,0,0,.35);}}
+.mw-status{max-width:420px;text-align:center;color:#e8e2d0;font:400 21px/1.3 'Jersey 15',var(--font-display);display:flex;flex-direction:column;align-items:center;gap:10px;text-shadow:2px 2px 0 rgba(0,0,0,.5);}
+.mw-status b{color:#ffd54a;font-weight:400;}
+.mw-win{color:#7dff5a;font-size:26px;} .mw-err{color:#ff6b6b;}
+.mw-btn{font:400 20px 'Jersey 15',var(--font-display);color:#fff;padding:8px 18px;border:0;cursor:pointer;background:#7a7a7a;box-shadow:inset 2px 2px 0 #b5b5b5,inset -2px -3px 0 #3d3d3d,0 0 0 2px #000;text-shadow:2px 2px 0 #3f3f3f;}
+.mw-btn:hover{background:#7d86c8;box-shadow:inset 2px 2px 0 #b9c0f0,inset -2px -3px 0 #3d4377,0 0 0 2px #000;}
+.mw-right{display:flex;flex-direction:column;gap:12px;}
+.mw-title{font:400 24px 'Jersey 15',var(--font-display);color:#fff;text-shadow:2px 2px 0 rgba(0,0,0,.5);}
+.mw-slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;padding:8px;background:#c6c6c6;box-shadow:inset 3px 3px 0 #fff,inset -3px -3px 0 #555,0 0 0 2px #000;}
+.mw-slot{display:flex;align-items:center;gap:8px;padding:3px 6px 3px 3px;}
+.mw-sq{flex:none;display:grid;place-items:center;width:40px;height:40px;background:#8b8b8b;box-shadow:inset 2px 2px 0 #373737,inset -2px -2px 0 #fff;}
+.mw-sq img{width:32px;height:32px;image-rendering:pixelated;}
+.mw-slot b{font:400 19px 'Jersey 15',var(--font-display);color:#3f3f3f;line-height:1.05;}
+.mw-slot em{margin-left:auto;font:400 17px 'Jersey 15',var(--font-display);color:#5a5a5a;font-style:normal;}
+.mw-recent{list-style:none;margin:0;padding:10px 12px;display:grid;gap:4px;background:rgba(0,0,0,.55);border:2px solid #1a0f2e;box-shadow:inset 0 0 0 2px #2b1a52;}
+.mw-recent li{display:flex;align-items:center;gap:8px;font:400 19px 'Jersey 15',var(--font-display);color:#fff;}
+.mw-recent li img{width:20px;height:20px;image-rendering:pixelated;}
+.mw-recent li span{color:#ffd54a;} .mw-recent li em{margin-left:auto;color:#aaa;font-style:normal;}
+.mw-none{color:#aaa !important;}
+.mw-toast{position:absolute;right:-6%;top:6%;z-index:4;display:flex;align-items:center;gap:10px;padding:10px 16px 10px 10px;background:#212121;border:2px solid #000;box-shadow:inset 0 0 0 2px #555;animation:mwIn .35s steps(5);}
+.mw-toast.out{animation:mwOut .6s steps(5) forwards;}
+.mw-toast img{width:32px;height:32px;image-rendering:pixelated;}
+.mw-toast b{display:block;font:400 20px 'Jersey 15',var(--font-display);color:#ffff55;}
+.mw-toast span{font:400 19px 'Jersey 15',var(--font-display);color:#fff;}
+@keyframes mwIn{from{transform:translateY(-120%);opacity:0}} @keyframes mwOut{to{transform:translateY(-120%);opacity:0}}
+@media (max-width:900px){.mw{grid-template-columns:1fr;padding:16px;}.mw-toast{right:0;}}

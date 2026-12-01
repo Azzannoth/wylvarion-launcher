@@ -1287,36 +1287,69 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 
-/* =================== HERNÍ AKCE ŽIVĚ (poklad, boss, Prokletý měsíc) + DENNÍ KOLO ŠTĚSTÍ =================== */
+/* =================== ZÁLOŽKA „AKCE“: Kolo štěstí · Živé akce · Wylvarion Pass =================== */
 (() => {
   const API = (typeof CONFIG !== 'undefined' && CONFIG.apiBase) || 'api';
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const mc = (n) => (typeof MC !== 'undefined' && MC[n]) || '';
   const ago = (t) => { const s = Math.max(0, Date.now() / 1000 - t); if (s < 90) return 'právě teď'; if (s < 3600) return `před ${Math.round(s / 60)} min`; if (s < 86400) return `před ${Math.round(s / 3600)} h`; return `před ${Math.round(s / 86400)} d`; };
   const mmss = (sec) => { sec = Math.max(0, Math.floor(sec)); const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60; return (h ? `${h}:` : '') + `${String(m).padStart(h ? 2 : 1, '0')}:${String(s).padStart(2, '0')}`; };
   const DAYS = { MON: 'pondělí', TUE: 'úterý', WED: 'středa', THU: 'čtvrtek', FRI: 'pátek', SAT: 'sobota', SUN: 'neděle' };
   const sched = (s) => String(s || '').split(',').map((x) => x.trim()).filter(Boolean).map((x) => { const [d, t] = x.split(' '); return `${DAYS[d] || d} ${t}`; }).join(' a ');
-  let EX = null, WH = null, spinning = false, rot = 0;
+  const ICON = { money500: 'gold_nugget', money1500: 'gold_ingot', money5000: 'diamond', xp: 'experience_bottle', vote1: 'trial_key', vote2: 'trial_key', mystic: 'ender_eye', gems5: 'emerald', gems15: 'emerald', gems50: 'heart_of_the_sea', master: 'nether_star' };
+  const go = (tab) => { if (typeof showPanel === 'function') { showPanel('akce'); setTab(tab); } };
 
-  function mount() {
-    const home = document.getElementById('panel-home');
-    if (!home) return null;
-    let sec = document.getElementById('hsPlay');
-    if (sec) return sec;
+  // ---------- panel + navigace ----------
+  function setup() {
+    const main = document.querySelector('main');
+    if (!main || document.getElementById('panel-akce')) return !!main;
+    try { if (typeof PANEL_NAMES !== 'undefined' && !PANEL_NAMES.includes('akce')) PANEL_NAMES.push('akce'); } catch (e) { /* nic */ }
+    const sec = document.createElement('section');
+    sec.className = 'panel'; sec.dataset.panel = 'akce'; sec.id = 'panel-akce'; sec.hidden = true;
+    sec.innerHTML = `<div class="wrap section-head"><div class="eyebrow">Hra</div><h2>Akce a odměny</h2>
+        <p>Každý den zdarma točíš kolem štěstí, plníš výzvy Wylvarion Passu a hlídáš, kdy se zakope poklad nebo vyjde Prokletý měsíc.</p></div>
+      <div class="wrap ak-tabs" role="tablist">
+        <button type="button" data-ak="kolo"><span class="ak-ic"><img src="${mc('gold_ingot')}" alt=""></span>Kolo štěstí</button>
+        <button type="button" data-ak="pass"><span class="ak-ic"><img src="${mc('nether_star')}" alt=""></span>Wylvarion Pass</button>
+        <button type="button" data-ak="akce"><span class="ak-ic"><img src="${mc('map')}" alt=""></span>Živé akce</button>
+      </div>
+      <div class="wrap ak-pane" data-akp="kolo"><div class="mw" id="mwWheel"></div></div>
+      <div class="wrap ak-pane" data-akp="pass" hidden><div id="akPass"><p class="ak-load">Načítám…</p></div></div>
+      <div class="wrap ak-pane" data-akp="akce" hidden><div class="hp-list" id="hpList"><p class="ak-load">Načítám…</p></div></div>`;
+    main.appendChild(sec);
+    sec.querySelectorAll('[data-ak]').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.ak)));
+    // položka v menu „Hra“
+    const menu = document.querySelector('#navLinks .nav-group .nav-menu');
+    if (menu && !menu.querySelector('[data-tab-link="akce"]')) {
+      const b = document.createElement('button');
+      b.className = 'nav-link nav-sub'; b.dataset.tabLink = 'akce';
+      b.innerHTML = `<span class="nav-ic"><span class="mci"><img src="${mc('nether_star')}" alt="" width="16" height="16"></span></span><span><b>Akce a odměny</b><small>Kolo štěstí, Pass, poklad</small></span>`;
+      b.addEventListener('click', () => go('kolo'));
+      menu.insertBefore(b, menu.children[1] || null);
+    }
+    // malý rozcestník na domovské stránce
     const anchor = document.getElementById('hsStart');
-    if (!anchor) return null;
-    sec = document.createElement('div');
-    sec.id = 'hsPlay';
-    sec.className = 'wrap home-section hp-wrap';
-    sec.innerHTML = `<div class="hp-events"><div class="hp-head"><div class="eyebrow">Právě ve hře</div><h2>Živé akce</h2></div><div class="hp-list" id="hpList"></div></div>
-      <div class="hp-wheel" id="hpWheel"><div class="hp-head"><div class="eyebrow">Každý den zdarma</div><h2>Kolo štěstí</h2></div>
-        <div class="hw-stage"><canvas width="560" height="560" aria-label="Kolo štěstí"></canvas><div class="hw-pin"></div><button type="button" class="hw-hub" aria-label="Zatočit">TOČ</button></div>
-        <div class="hw-status"></div><div class="hw-recent"></div></div>`;
-    anchor.parentNode.insertBefore(sec, anchor.nextSibling);
-    sec.querySelector('.hw-hub').addEventListener('click', spin);
-    return sec;
+    if (anchor && !document.getElementById('hsAkce')) {
+      const s = document.createElement('div');
+      s.id = 'hsAkce'; s.className = 'wrap home-section ak-strip';
+      s.innerHTML = `<button type="button" data-go="kolo"><img src="${mc('gold_ingot')}" alt=""><span><b>Kolo štěstí</b><small>Jedno točení zdarma každý den</small></span><i>›</i></button>
+        <button type="button" data-go="pass"><img src="${mc('nether_star')}" alt=""><span><b>Wylvarion Pass</b><small>Zimní sezóna · výzvy a odměny</small></span><i>›</i></button>
+        <button type="button" data-go="akce"><img src="${mc('map')}" alt=""><span><b>Živé akce</b><small id="hsAkceLive">Lov na poklad, Prokletý měsíc</small></span><i>›</i></button>`;
+      anchor.parentNode.insertBefore(s, anchor.nextSibling);
+      s.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.go)));
+    }
+    if (location.hash === '#akce' && typeof showPanel === 'function') showPanel('akce');
+    return true;
   }
 
-  // ---------- akce ----------
+  function setTab(t) {
+    document.querySelectorAll('#panel-akce [data-ak]').forEach((b) => b.classList.toggle('is-on', b.dataset.ak === t));
+    document.querySelectorAll('#panel-akce [data-akp]').forEach((p) => { p.hidden = p.dataset.akp !== t; });
+    if (t === 'kolo') requestAnimationFrame(draw);
+  }
+
+  // ---------- živé akce ----------
+  let EX = null;
   function renderEvents() {
     const box = document.getElementById('hpList');
     if (!box || !EX) return;
@@ -1325,173 +1358,52 @@
     const cards = [];
     if (t.active) {
       const hints = (t.hints || []).map((h, i) => `<li><span>${i + 1}.</span>${esc(h.text)}</li>`).join('');
-      cards.push(`<div class="hp-card is-live tr"><div class="hp-ic">⛏</div><div class="hp-body"><small>Lov na poklad · <b class="hp-live">PROBÍHÁ</b></small>
+      cards.push(`<div class="hp-card is-live tr"><div class="hp-ic"><img src="${mc('iron_pickaxe')}" alt=""></div><div class="hp-body"><small>Lov na poklad · <b class="hp-live">PROBÍHÁ</b></small>
         <b class="hp-title">Kdo první vykope truhlu, vyhraje</b><p>Odměna: ${esc(t.reward)}. Zbývá <b data-cd="${t.endsAt}">${mmss(t.endsAt - now)}</b>.</p>
         <ol class="hp-hints">${hints || '<li>Nápověda už je na cestě…</li>'}</ol>${(t.hints || []).length < (t.total || 0) ? '<em>Další nápověda přijde za pár minut, ve hře je i <code>/poklad</code>.</em>' : ''}</div></div>`);
     } else {
-      cards.push(`<div class="hp-card tr"><div class="hp-ic">⛏</div><div class="hp-body"><small>Lov na poklad</small><b class="hp-title">Zakopaná truhla plná odměn</b>
-        <p>Začíná ${esc(sched(t.schedule) || 'pravidelně')}. Nápovědy chodí do chatu i sem na web.${t.last ? ` Naposledy ho našel <b>${esc(t.last.name)}</b> (${ago(t.last.at)}).` : ''}</p></div></div>`);
+      cards.push(`<div class="hp-card tr"><div class="hp-ic"><img src="${mc('iron_pickaxe')}" alt=""></div><div class="hp-body"><small>Lov na poklad</small><b class="hp-title">Zakopaná truhla plná odměn</b>
+        <p>Začíná ${esc(sched(t.schedule) || 'pravidelně')}. Nápovědy chodí do chatu i sem.${t.last ? ` Naposledy ho našel <b>${esc(t.last.name)}</b> (${ago(t.last.at)}).` : ''}</p></div></div>`);
     }
     if (b.active) {
       const pct = b.max ? Math.max(0, Math.min(100, (b.hp / b.max) * 100)) : 0;
       const top = (b.top || []).map((x, i) => `<li><span>${i + 1}.</span>${esc(x.n)} <em>${x.d} dmg</em></li>`).join('');
-      cards.push(`<div class="hp-card is-live bs"><div class="hp-ic">☠</div><div class="hp-body"><small>Světový boss · <b class="hp-live">ŘÁDÍ VE SVĚTĚ</b></small>
+      cards.push(`<div class="hp-card is-live bs"><div class="hp-ic"><img src="${mc('netherite_sword')}" alt=""></div><div class="hp-body"><small>Světový boss · <b class="hp-live">ŘÁDÍ VE SVĚTĚ</b></small>
         <b class="hp-title">${esc(b.name)}</b><p>Souřadnice <b>X ${b.x}, Z ${b.z}</b> · ve hře <code>/bossi</code></p>
         <div class="hp-hp"><i style="width:${pct.toFixed(1)}%"></i><span>${b.hp} / ${b.max} ❤</span></div>${top ? `<ol class="hp-top">${top}</ol>` : ''}</div></div>`);
-    } else if (false) {
-      cards.push(`<div class="hp-card bs"><div class="hp-ic">☠</div><div class="hp-body"><small>Světoví bossové</small><b class="hp-title">Objevují se náhodně ve světě</b>
-        <p>Odpoledne a večer se u někoho z hráčů objeví boss a celý server se na něj vrhne. Top 3 podle poškození berou nejlepší odměny.${b.last ? ` Naposledy: <b>${esc(b.last.name)}</b>${b.last.winner ? `, nejvíc dal <b>${esc(b.last.winner)}</b>` : ''} (${ago(b.last.at)}).` : ''}</p></div></div>`);
     }
     if (m.active) {
-      cards.push(`<div class="hp-card is-live mn"><div class="hp-ic">☾</div><div class="hp-body"><small>Prokletý měsíc · <b class="hp-live">PRÁVĚ TEĎ</b></small>
-        <b class="hp-title">Krvavá noc nad světem</b><p>Mobové mají víc životů a síly, padá z nich dvojnásobný loot a XP. Splň úkoly noci ve hře přes <code>/mesic</code>.</p></div></div>`);
+      cards.push(`<div class="hp-card is-live mn"><div class="hp-ic"><img src="${mc('redstone')}" alt=""></div><div class="hp-body"><small>Prokletý měsíc · <b class="hp-live">PRÁVĚ TEĎ</b></small>
+        <b class="hp-title">Krvavá noc nad světem</b><p>Mobové mají víc životů a síly, padá z nich dvojnásobný loot a XP. Úkoly noci najdeš ve hře přes <code>/mesic</code>.</p></div></div>`);
     } else {
-      cards.push(`<div class="hp-card mn"><div class="hp-ic">☾</div><div class="hp-body"><small>Prokletý měsíc</small><b class="hp-title">Krvavá noc přichází nečekaně</b>
+      cards.push(`<div class="hp-card mn"><div class="hp-ic"><img src="${mc('redstone')}" alt=""></div><div class="hp-body"><small>Prokletý měsíc</small><b class="hp-title">Krvavá noc přichází nečekaně</b>
         <p>Silnější mobové, dvojnásobný loot a speciální úkoly za odměny.${m.last && m.last.best ? ` Minule vládl <b>${esc(m.last.best)}</b> (${m.last.kills} zabití).` : ''}</p></div></div>`);
     }
     box.innerHTML = cards.join('');
+    const live = document.getElementById('hsAkceLive');
+    if (live) live.innerHTML = t.active ? '<b class="ak-dot">●</b> Lov na poklad právě běží!' : m.active ? '<b class="ak-dot">●</b> Prokletý měsíc právě teď!' : b.active ? '<b class="ak-dot">●</b> Boss řádí ve světě!' : 'Lov na poklad, Prokletý měsíc';
   }
-
   async function loadEvents() {
     try { EX = await (await fetch(`${API}/extras.php`, { credentials: 'same-origin' })).json(); } catch (e) { EX = null; }
-    if (EX && mount()) renderEvents();
+    renderEvents();
   }
 
-  // ---------- kolo ----------
-  function draw() {
-    const c = document.querySelector('#hpWheel canvas');
-    if (!c || !WH) return;
-    const ctx = c.getContext('2d'), S = c.width, R = S / 2 - 10, segs = WH.segments, n = segs.length, a = (Math.PI * 2) / n;
-    ctx.clearRect(0, 0, S, S);
-    ctx.save(); ctx.translate(S / 2, S / 2); ctx.rotate(rot);
-    segs.forEach((s, i) => {
-      const a0 = -Math.PI / 2 - a / 2 + i * a;
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R, a0, a0 + a); ctx.closePath();
-      const g = ctx.createRadialGradient(0, 0, R * 0.15, 0, 0, R);
-      g.addColorStop(0, '#15121f'); g.addColorStop(1, s.color);
-      ctx.fillStyle = g; ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 2; ctx.stroke();
-      ctx.save(); ctx.rotate(a0 + a / 2); ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = '#fff'; ctx.font = '800 21px Inter, system-ui, sans-serif'; ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 4;
-      ctx.fillText(s.label, R - 18, 0); ctx.restore();
-    });
-    ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(255,213,74,.85)'; ctx.lineWidth = 6; ctx.stroke();
-    for (let i = 0; i < n * 2; i++) { const ang = (i / (n * 2)) * Math.PI * 2; ctx.beginPath(); ctx.arc(Math.cos(ang) * (R - 1), Math.sin(ang) * (R - 1), 4.5, 0, Math.PI * 2); ctx.fillStyle = i % 2 ? '#fff6c8' : '#ffd54a'; ctx.fill(); }
-    ctx.restore();
-  }
-
-  function status(html) { const el = document.querySelector('#hpWheel .hw-status'); if (el) el.innerHTML = html; }
-
-  function renderWheel() {
-    if (!WH || !mount()) return;
-    draw();
-    const hub = document.querySelector('#hpWheel .hw-hub');
-    hub.disabled = spinning;
-    if (!WH.nick) {
-      status(`Točit může každý hráč jednou denně. <button type="button" class="btn btn-primary btn-sm" data-hw-login>Přihlásit Minecraft účtem</button>`);
-      document.querySelector('[data-hw-login]')?.addEventListener('click', () => (window.openMcLogin ? window.openMcLogin() : null));
-    } else if (WH.canSpin) {
-      status(`Ahoj <b>${esc(WH.nick)}</b>, dnešní točení je připravené. Klikni na <b>TOČ</b>! Výhra přijde rovnou do hry.`);
-    } else {
-      status(`Dnes už máš otočeno. Další točení za <b data-hw-cd>${mmss(WH.nextAt - Date.now() / 1000)}</b>.`);
-    }
-    hub.classList.toggle('is-ready', !!(WH.nick && WH.canSpin));
-    const rec = (WH.recent || []).slice(0, 6).map((r) => `<li><b>${esc(r.n)}</b> vytočil <span>${esc(r.label)}</span> <em>${ago(r.at)}</em></li>`).join('');
-    const re = document.querySelector('#hpWheel .hw-recent');
-    if (re) re.innerHTML = rec ? `<small>Poslední výhry</small><ul>${rec}</ul>` : '';
-  }
-
-  async function loadWheel() {
-    try { WH = await (await fetch(`${API}/wheel.php`, { credentials: 'same-origin' })).json(); } catch (e) { WH = null; }
-    renderWheel();
-  }
-
-  async function spin() {
-    if (spinning || !WH) return;
-    if (!WH.nick) { window.openMcLogin && window.openMcLogin(); return; }
-    if (!WH.canSpin) return;
-    spinning = true; renderWheel();
-    status('Točím…');
-    let r;
-    try {
-      r = await (await fetch(`${API}/wheel.php`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}' })).json();
-    } catch (e) { r = { ok: false, error: 'Spojení selhalo, zkus to znovu.' }; }
-    if (!r.ok) { spinning = false; await loadWheel(); status(`<span class="hw-err">${esc(r.error || 'Něco se pokazilo.')}</span>`); return; }
-    const n = WH.segments.length, a = (Math.PI * 2) / n;
-    const jitter = (Math.random() - 0.5) * a * 0.7;
-    const target = -r.index * a + jitter;
-    const TAU = Math.PI * 2, start = rot, diff = (((start - target) % TAU) + TAU) % TAU, end = start - diff - TAU * (6 + Math.floor(Math.random() * 2));
-    const t0 = performance.now(), dur = 5200;
-    const ease = (x) => 1 - Math.pow(1 - x, 4);
-    await new Promise((done) => {
-      const step = (t) => {
-        const p = Math.min(1, (t - t0) / dur);
-        rot = start + (end - start) * ease(p);
-        draw();
-        if (p < 1) requestAnimationFrame(step); else done();
-      };
-      requestAnimationFrame(step);
-    });
-    spinning = false;
-    WH.canSpin = false; WH.nextAt = r.nextAt;
-    WH.recent = [{ n: WH.nick, label: r.label, at: Date.now() / 1000 }, ...(WH.recent || [])];
-    renderWheel();
-    status(`<span class="hw-win">🎉 Vyhrál jsi <b>${esc(r.label)}</b>!</span> Výhra je ve hře (když nejsi online, dostaneš ji po připojení).`);
-    confetti();
-  }
-
-  function confetti() {
-    const st = document.querySelector('#hpWheel .hw-stage');
-    if (!st) return;
-    for (let i = 0; i < 40; i++) {
-      const p = document.createElement('i');
-      p.className = 'hw-conf';
-      p.style.cssText = `left:50%;top:50%;--dx:${(Math.random() - 0.5) * 520}px;--dy:${(Math.random() - 0.8) * 420}px;--r:${Math.random() * 720}deg;background:${['#ffd54a', '#5bc8ff', '#c084fc', '#36f397', '#ff4d5e'][i % 5]};animation-delay:${Math.random() * 0.15}s`;
-      st.appendChild(p);
-      setTimeout(() => p.remove(), 1800);
-    }
-  }
-
-  function tick() {
-    const now = Date.now() / 1000;
-    document.querySelectorAll('#hpList [data-cd]').forEach((el) => { el.textContent = mmss(+el.dataset.cd - now); });
-    const cd = document.querySelector('[data-hw-cd]');
-    if (cd && WH) { const left = WH.nextAt - now; if (left <= 0) loadWheel(); else cd.textContent = mmss(left); }
-  }
-
-  function start() {
-    const go = () => { if (!mount()) { setTimeout(go, 800); return; } loadEvents(); loadWheel(); };
-    go();
-    setInterval(loadEvents, 45000);
-    setInterval(tick, 1000);
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-})();
-
-/* =================== WYLVARION PASS (hlavní stránka) =================== */
-(() => {
-  const API = (typeof CONFIG !== 'undefined' && CONFIG.apiBase) || 'api';
-  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  async function build() {
-    const home = document.getElementById('panel-home');
-    const anchor = document.getElementById('hsPlay') || document.getElementById('hsStart');
-    if (!home || !anchor) { setTimeout(build, 900); return; }
-    if (document.getElementById('hsPass')) return;
+  // ---------- Wylvarion Pass ----------
+  async function loadPass() {
+    const box = document.getElementById('akPass');
+    if (!box) return;
     let d;
     try { d = await (await fetch(`${API}/pass.php`)).json(); } catch (e) { return; }
-    if (!d.ok || !d.pass) return;
+    if (!d.ok || !d.pass) { box.innerHTML = '<p class="ak-load">Pass se připravuje.</p>'; return; }
     const P = d.pass, per = P.xpPerLevel || 1500;
     const end = P.end ? new Date(P.end + 'T23:59:59') : null;
     const days = end ? Math.max(0, Math.ceil((end - new Date()) / 86400000)) : null;
-    const top = (P.top || []).filter((x) => x.xp > 0).slice(0, 10).map((x, i) => `<li><span>${i + 1}.</span><img src="https://mc-heads.net/avatar/${encodeURIComponent(x.n)}/24" alt="" loading="lazy">${esc(x.n)}<em>úr. ${Math.min(P.maxLevel, Math.floor(x.xp / per))}</em></li>`).join('');
+    const top = (P.top || []).filter((x) => x.xp > 0).slice(0, 10).map((x, i) => `<li><span>${i + 1}.</span><img src="https://mc-heads.net/avatar/${encodeURIComponent(x.n)}/24" alt="" loading="lazy">${esc(x.n)}<em>úr. ${Math.min(P.maxLevel, Math.floor(x.xp / per))} · ${x.xp} XP</em></li>`).join('');
     const chs = (l) => (l || []).map((c) => `<li>${esc(c.name)}</li>`).join('');
     const clean = (t) => esc(String(t || '').split(', ').filter((x) => !/^[\d ]+ \$$|^3 gemy$|^Vote klíč$/.test(x)).join(' · ') || String(t || '').split(', ')[0]);
     const track = (P.levels || []).filter((l) => l.l % 5 === 0).map((l) => `<div class="ps-ms${l.l % 25 === 0 ? ' is-big' : ''}"><div class="ps-ms-n"><small>úroveň</small><b>${l.l}</b></div>
         <div class="ps-ms-r"><span class="f">FREE</span>${clean(l.free)}</div><div class="ps-ms-r p"><span class="p">★ PREMIUM</span>${clean(l.prem)}</div></div>`).join('');
-    const sec = document.createElement('div');
-    sec.id = 'hsPass';
-    sec.className = 'wrap home-section ps-wrap';
-    sec.innerHTML = `<div class="ps-head"><div class="eyebrow">Sezónní pass · ${esc(P.season)}</div><h2>Wylvarion Pass</h2>
+    box.innerHTML = `<div class="ps-wrap"><div class="ps-head"><div class="eyebrow">Sezóna · ${esc(P.season)}</div><h2>Wylvarion Pass</h2>
         <p>${days !== null ? `Sezóna končí za <b>${days} dní</b>. ` : ''}Ve hře otevřeš příkazem <code>/pass</code>.</p></div>
       <div class="ps-steps">
         <div><span>1</span><b>Plň výzvy</b><small>3 denní a 5 týdenních úkolů – kopání, farmení, lov, rybaření…</small></div>
@@ -1503,8 +1415,173 @@
         <div class="ps-box"><small>🏆 Nejvyšší úrovně</small><ol class="ps-top">${top || '<li>Sezóna právě začala – buď první!</li>'}</ol></div>
       </div>
       <div class="ps-msh"><small>Hlavní odměny</small><span>každá úroveň mezi nimi dává peníze, premium i gemy a klíče</span></div>
-      <div class="ps-mss">${track}</div>`;
-    anchor.parentNode.insertBefore(sec, anchor.nextSibling);
+      <div class="ps-mss">${track}</div></div>`;
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
+
+  // ---------- Kolo štěstí v Minecraft stylu ----------
+  let WH = null, spinning = false, rot = 0, lamps = 0;
+  const RES = 128; // kreslíme v nízkém rozlišení a zvětšujeme bez vyhlazení = pixely
+  let base = null; const imgs = {};
+  const shade = (hex, f) => { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255; r = Math.max(0, Math.min(255, r * f)); g = Math.max(0, Math.min(255, g * f)); b = Math.max(0, Math.min(255, b * f)); return `rgb(${r | 0},${g | 0},${b | 0})`; };
+  const WOOL = ['#3aa63a', '#3b8fd6', '#9b4fd6', '#d6a12b', '#6fbf2f', '#d64f9b', '#2fb8a6', '#4f6fd6', '#b03ad6', '#e8c23a', '#d63a3a'];
+
+  function loadIcons() {
+    return Promise.all((WH.segments || []).map((s) => new Promise((ok) => {
+      const n = ICON[s.id] || 'paper';
+      if (imgs[n]) return ok();
+      const im = new Image(); im.onload = () => ok(); im.onerror = () => ok(); im.src = mc(n); imgs[n] = im;
+    })));
+  }
+
+  function buildBase() {
+    const c = document.createElement('canvas'); c.width = c.height = RES;
+    const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+    const segs = WH.segments, n = segs.length, a = (Math.PI * 2) / n, cx = RES / 2, R = 54;
+    const img = x.createImageData(RES, RES);
+    let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let py = 0; py < RES; py++) for (let px = 0; px < RES; px++) {
+      const dx = px + 0.5 - cx, dy = py + 0.5 - cx, r = Math.sqrt(dx * dx + dy * dy);
+      if (r > R) continue;
+      let ang = Math.atan2(dy, dx) + Math.PI / 2 + a / 2; ang = ((ang % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      const i = Math.floor(ang / a) % n;
+      const edge = Math.abs((ang / a) - Math.round(ang / a)) * a * r < 0.9;
+      const col = WOOL[i % WOOL.length];
+      const nn = parseInt(col.slice(1), 16);
+      const f = edge ? 0.45 : (0.86 + rnd() * 0.22) * (r > R - 3 ? 0.78 : 1);
+      const k = (py * RES + px) * 4;
+      img.data[k] = Math.min(255, (nn >> 16) * f); img.data[k + 1] = Math.min(255, ((nn >> 8) & 255) * f); img.data[k + 2] = Math.min(255, (nn & 255) * f); img.data[k + 3] = 255;
+    }
+    x.putImageData(img, 0, 0);
+    segs.forEach((s, i) => {
+      const im = imgs[ICON[s.id] || 'paper'];
+      if (!im || !im.complete || !im.naturalWidth) return;
+      const ang = -Math.PI / 2 + i * a, rr = 37;
+      x.save(); x.translate(Math.round(cx + Math.cos(ang) * rr), Math.round(cx + Math.sin(ang) * rr)); x.rotate(ang + Math.PI / 2);
+      x.drawImage(im, -8, -8, 16, 16); x.restore();
+    });
+    base = c;
+  }
+
+  function draw() {
+    const c = document.querySelector('#mwWheel canvas.mw-c');
+    if (!c || !WH || !base) return;
+    const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+    x.clearRect(0, 0, RES, RES);
+    const cx = RES / 2;
+    // dřevěný rám (prkna)
+    for (let py = 0; py < RES; py++) for (let px = 0; px < RES; px++) {
+      const dx = px + 0.5 - cx, dy = py + 0.5 - cx, r = Math.sqrt(dx * dx + dy * dy);
+      if (r <= 54 || r > 62) continue;
+      const band = (r > 61 || r < 55.2) ? 0.55 : ((Math.floor((Math.atan2(dy, dx) + Math.PI) * 9) % 2) ? 0.92 : 1.05);
+      x.fillStyle = shade('#a07a45', band * (0.94 + ((px * 7 + py * 13) % 5) * 0.03)); x.fillRect(px, py, 1, 1);
+    }
+    // otáčené kolo
+    x.save(); x.translate(cx, cx); x.rotate(rot); x.drawImage(base, -cx, -cx); x.restore();
+    // lampy na rámu
+    const L = 24;
+    for (let i = 0; i < L; i++) {
+      const ang = (i / L) * Math.PI * 2, lx = Math.round(cx + Math.cos(ang) * 58 - 1.5), ly = Math.round(cx + Math.sin(ang) * 58 - 1.5);
+      const on = spinning ? ((i + lamps) % 3 === 0) : (i % 2 === 0);
+      x.fillStyle = on ? '#ffe27a' : '#6b4a1f'; x.fillRect(lx, ly, 3, 3);
+      if (on) { x.fillStyle = '#fff6c8'; x.fillRect(lx + 1, ly + 1, 1, 1); }
+    }
+  }
+
+  function wheelShell() {
+    const box = document.getElementById('mwWheel');
+    if (!box || box.dataset.ready) return box;
+    box.dataset.ready = '1';
+    box.innerHTML = `<div class="mw-left">
+        <div class="mw-stage"><canvas class="mw-c" width="${RES}" height="${RES}" aria-label="Kolo štěstí"></canvas>
+          <div class="mw-pin"></div><button type="button" class="mw-hub" aria-label="Zatočit"><span>TOČ</span></button></div>
+        <div class="mw-status"></div></div>
+      <div class="mw-right"><div class="mw-title">Co můžeš vyhrát</div><div class="mw-slots"></div>
+        <div class="mw-title">Poslední výhry</div><ul class="mw-recent"></ul></div>`;
+    box.querySelector('.mw-hub').addEventListener('click', spin);
+    return box;
+  }
+
+  function status(html) { const el = document.querySelector('#mwWheel .mw-status'); if (el) el.innerHTML = html; }
+
+  function renderWheel() {
+    if (!WH) return;
+    const box = wheelShell();
+    if (!box) return;
+    const total = (WH.segments || []).reduce((a, s) => a + (s.chance || 0), 0) || 1;
+    box.querySelector('.mw-slots').innerHTML = (WH.segments || []).map((s) => `<div class="mw-slot" title="${esc(s.label)}"><span class="mw-sq"><img src="${mc(ICON[s.id] || 'paper')}" alt=""></span><b>${esc(s.label)}</b><em>${Math.round((s.chance / total) * 1000) / 10} %</em></div>`).join('');
+    box.querySelector('.mw-recent').innerHTML = (WH.recent || []).slice(0, 6).map((r) => `<li><img src="${mc(ICON[r.id] || 'paper')}" alt=""><b>${esc(r.n)}</b><span>${esc(r.label)}</span><em>${ago(r.at)}</em></li>`).join('') || '<li class="mw-none">Zatím nikdo netočil – buď první!</li>';
+    const hub = box.querySelector('.mw-hub');
+    hub.disabled = spinning;
+    hub.classList.toggle('is-ready', !!(WH.nick && WH.canSpin));
+    if (!WH.nick) {
+      status(`Točit může každý hráč <b>jednou denně</b>.<button type="button" class="mw-btn" data-mw-login>Přihlásit Minecraft účtem</button>`);
+      box.querySelector('[data-mw-login]')?.addEventListener('click', () => (window.openMcLogin ? window.openMcLogin() : null));
+    } else if (WH.canSpin) status(`Ahoj <b>${esc(WH.nick)}</b>! Dnešní točení je připravené – klikni na zlatý blok.`);
+    else status(`Dnes už máš otočeno. Další točení za <b data-mw-cd>${mmss(WH.nextAt - Date.now() / 1000)}</b>`);
+    if (!base) loadIcons().then(() => { buildBase(); draw(); }); else draw();
+  }
+
+  async function loadWheel() {
+    try { WH = await (await fetch(`${API}/wheel.php`, { credentials: 'same-origin' })).json(); } catch (e) { WH = null; }
+    renderWheel();
+  }
+
+  function toast(label, id) {
+    const st = document.querySelector('#mwWheel .mw-stage');
+    if (!st) return;
+    const t = document.createElement('div');
+    t.className = 'mw-toast';
+    t.innerHTML = `<img src="${mc(ICON[id] || 'paper')}" alt=""><div><b>Výhra!</b><span>${esc(label)}</span></div>`;
+    st.appendChild(t);
+    setTimeout(() => t.classList.add('out'), 4200);
+    setTimeout(() => t.remove(), 5000);
+  }
+
+  async function spin() {
+    if (spinning || !WH) return;
+    if (!WH.nick) { window.openMcLogin && window.openMcLogin(); return; }
+    if (!WH.canSpin) return;
+    spinning = true; renderWheel(); status('Točím…');
+    let r;
+    try { r = await (await fetch(`${API}/wheel.php`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}' })).json(); }
+    catch (e) { r = { ok: false, error: 'Spojení selhalo, zkus to znovu.' }; }
+    if (!r.ok) { spinning = false; await loadWheel(); status(`<span class="mw-err">${esc(r.error || 'Něco se pokazilo.')}</span>`); return; }
+    const n = WH.segments.length, a = (Math.PI * 2) / n, TAU = Math.PI * 2;
+    const target = -r.index * a + (Math.random() - 0.5) * a * 0.6;
+    const start = rot, diff = (((start - target) % TAU) + TAU) % TAU, end = start - diff - TAU * (5 + Math.floor(Math.random() * 2));
+    const t0 = performance.now(), dur = 5200, ease = (q) => 1 - Math.pow(1 - q, 4);
+    let lastTick = 0;
+    await new Promise((done) => {
+      const step = (t) => {
+        const p = Math.min(1, (t - t0) / dur);
+        rot = start + (end - start) * ease(p);
+        if (t - lastTick > 90) { lamps++; lastTick = t; }
+        draw();
+        if (p < 1) requestAnimationFrame(step); else done();
+      };
+      requestAnimationFrame(step);
+    });
+    spinning = false;
+    WH.canSpin = false; WH.nextAt = r.nextAt;
+    WH.recent = [{ n: WH.nick, label: r.label, id: r.id, at: Date.now() / 1000 }, ...(WH.recent || [])];
+    renderWheel();
+    status(`<span class="mw-win">Vyhrál jsi ${esc(r.label)}!</span> Výhra je ve hře (offline ji dostaneš po připojení).`);
+    toast(r.label, r.id);
+  }
+
+  function tick() {
+    const now = Date.now() / 1000;
+    document.querySelectorAll('#hpList [data-cd]').forEach((el) => { el.textContent = mmss(+el.dataset.cd - now); });
+    const cd = document.querySelector('[data-mw-cd]');
+    if (cd && WH) { const left = WH.nextAt - now; if (left <= 0) loadWheel(); else cd.textContent = mmss(left); }
+  }
+
+  function start() {
+    if (!setup()) { setTimeout(start, 600); return; }
+    setTab('kolo');
+    loadWheel(); loadEvents(); loadPass();
+    setInterval(loadEvents, 45000);
+    setInterval(tick, 1000);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
