@@ -1653,7 +1653,7 @@
     box.innerHTML = `<div class="pass-shop-l"><span class="pass-shop-ic"><img src="${mc('nether_star')}" alt=""></span>
         <div><small>Nové · Zimní sezóna</small><h3>Wylvarion Pass <b>★ PREMIUM</b></h3>
         <p>Odemkne zlatou řadu odměn ve <code>/pass</code> na celou sezónu – i zpětně za úrovně, které už máš.</p>
-        <ul><li>20+ Master klíčů a Glacial klíče</li><li>4 spawnery, Elytra, Totemy</li><li>Glacial VIP celkem 51 dní + aura Ledová Vánice</li><li>Odznak ❄ za nickem navždy (úroveň 50)</li></ul></div></div>
+        <ul><li>15 Master klíčů, 27 Glacial a 18 Mystic klíčů</li><li>4 spawnery, Elytra, 2 Beacony, netherit</li><li>590 gemů a klíč u každé úrovně</li><li>Glacial VIP celkem 51 dní + aura Ledová Vánice</li><li>Odznak ❄ za nickem navždy (úroveň 50)</li></ul></div></div>
       <div class="pass-shop-r"><div class="pass-shop-price">${price()}</div><button class="btn btn-primary" data-pkg-id="pass_premium">Koupit Premium</button><small>Zapne se automaticky po zaplacení</small></div>`;
     head.parentNode.insertBefore(box, head);
     return true;
