@@ -470,6 +470,7 @@ public class WylWeb extends JavaPlugin implements Listener, CommandExecutor {
     /** Tvůrci obsahu: když někdo začne streamovat Wylvarion, oznámí to ve hře. */
     private final Set<String> liveNow = ConcurrentHashMap.newKeySet();
     private boolean liveInit = false;
+    private final Map<String, Long> liveAnnounced = new ConcurrentHashMap<>();
     private void liveCheck() {
         try {
             String liveUrl = url.replace("mc-sync.php", "live.php");
@@ -484,10 +485,15 @@ public class WylWeb extends JavaPlugin implements Listener, CommandExecutor {
                 com.google.gson.JsonObject o = e.getAsJsonObject();
                 if (!o.has("wyl") || !o.get("wyl").getAsBoolean()) continue;
                 String nick = o.get("nick").getAsString();
-                String key = nick + "|" + (o.has("since") ? o.get("since").getAsLong() : 0);
+                String key = nick.toLowerCase(java.util.Locale.ROOT);
                 cur.add(key);
-                if (liveInit && !liveNow.contains(key))
+                long nowMs = System.currentTimeMillis();
+                Long last = liveAnnounced.get(key);
+                // oznámit jen jednou za stream: tvůrce nebyl živě v minulé kontrole a neoznamovali jsme ho posledních 4 h
+                if (liveInit && !liveNow.contains(key) && (last == null || nowMs - last > 4L * 3600_000L)) {
+                    liveAnnounced.put(key, nowMs);
                     fresh.add(new String[]{nick, o.get("url").getAsString(), o.has("platform") ? o.get("platform").getAsString() : "twitch"});
+                } else if (liveNow.contains(key)) liveAnnounced.put(key, nowMs);
             }
             liveNow.clear(); liveNow.addAll(cur); liveInit = true;
             for (String[] f : fresh) {
