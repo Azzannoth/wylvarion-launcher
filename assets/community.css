@@ -693,7 +693,7 @@
   background:linear-gradient(#fff6c8,#fff6c8) 37.5% 0/25% 12.5% no-repeat,linear-gradient(#ffd54a,#ffd54a) 12.5% 0/75% 37.5% no-repeat,linear-gradient(#ffd54a,#ffd54a) 25% 37.5%/50% 25% no-repeat,linear-gradient(#e8a52a,#e8a52a) 37.5% 62.5%/25% 25% no-repeat,linear-gradient(#000,#000) 0 0/100% 0 no-repeat;filter:drop-shadow(0 3px 0 rgba(0,0,0,.6));}
 .mw-hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:22%;aspect-ratio:1;border:0;padding:0;cursor:pointer;image-rendering:pixelated;
   background:linear-gradient(135deg,#fff6a8 0 18%,transparent 18%),linear-gradient(315deg,#b8860b 0 18%,transparent 18%),repeating-linear-gradient(90deg,#f7d43a 0 12.5%,#eec22a 12.5% 25%),#f2c832;
-  box-shadow:inset 4px 4px 0 #fff3a0,inset -4px -4px 0 #b07d10,0 0 0 3px #3b2a05,0 6px 0 3px rgba(0,0,0,.35);transition:transform .12s;}
+  box-shadow:0 0 0 3px #2b1d05,0 6px 0 3px rgba(0,0,0,.35);transition:transform .12s;}
 .mw-hub span{font:400 clamp(20px,3vw,30px) 'Jersey 15',var(--font-display);color:#4a3203;text-shadow:2px 2px 0 #ffe98a;letter-spacing:.04em;}
 .mw-hub:hover{transform:translate(-50%,-50%) scale(1.05);}
 .mw-hub:active{transform:translate(-50%,-48%);}
@@ -726,3 +726,6 @@
 @keyframes mwIn{from{transform:translateY(-120%);opacity:0}} @keyframes mwOut{to{transform:translateY(-120%);opacity:0}}
 @media (max-width:900px){.mw{grid-template-columns:1fr;padding:16px;}.mw-toast{right:0;}}
 #panel-akce>.wrap{margin-left:auto;margin-right:auto;}
+.mw-hub{width:24% !important;}
+.mw-hub.is-ready{animation:mwReady2 1.6s steps(2) infinite;}
+@keyframes mwReady2{50%{box-shadow:0 0 0 3px #2b1d05,0 0 0 9px rgba(255,213,74,.4),0 6px 0 3px rgba(0,0,0,.35);}}

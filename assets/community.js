@@ -1421,7 +1421,7 @@
 
   // ---------- Kolo štěstí v Minecraft stylu ----------
   let WH = null, spinning = false, rot = 0, lamps = 0;
-  const RES = 128; // kreslíme v nízkém rozlišení a zvětšujeme bez vyhlazení = pixely
+  const RES = 232; // kreslíme v nízkém rozlišení a zvětšujeme bez vyhlazení = pixely
   let base = null; const imgs = {};
   const shade = (hex, f) => { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255; r = Math.max(0, Math.min(255, r * f)); g = Math.max(0, Math.min(255, g * f)); b = Math.max(0, Math.min(255, b * f)); return `rgb(${r | 0},${g | 0},${b | 0})`; };
   const WOOL = ['#3aa63a', '#3b8fd6', '#9b4fd6', '#d6a12b', '#6fbf2f', '#d64f9b', '#2fb8a6', '#4f6fd6', '#b03ad6', '#e8c23a', '#d63a3a'];
@@ -1434,34 +1434,74 @@
     })));
   }
 
+  // --- textury ve stylu Minecraftu (16×16, omezená paleta, dlaždice) ---
+  const H = (x, y, k) => { let h = (x * 374761393 + y * 668265263 + k * 2246822519) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
+  const WOOL_T = (() => { // vláknitá vlna: vyhlazený šum kvantovaný do 4 odstínů
+    const t = [];
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      let v = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) v += H((x + dx + 16) % 16, (y + dy * 2 + 16) % 16, 3) * (dx === 0 && dy === 0 ? 3 : 1);
+      v = v / 11 + (H(x, y, 9) - 0.5) * 0.35;
+      t.push(v < 0.36 ? 0.8 : v < 0.5 ? 0.9 : v < 0.64 ? 1 : 1.1);
+    }
+    return t;
+  })();
+  const PLANK = (x, y) => { // dubová prkna: 4 desky po 4 px, spáry posunuté
+    const u = ((x % 16) + 16) % 16, v = ((y % 16) + 16) % 16, row = v >> 2;
+    if ((v & 3) === 3) return '#6b5130';
+    const seam = [3, 11, 7, 15][row];
+    if (u === seam) return '#7e6239';
+    const g = H(u >> 1, row * 7 + (u >> 3), 5);
+    return g < 0.25 ? '#a6844f' : g < 0.55 ? '#b8945f' : g < 0.85 ? '#af8b56' : '#c29d65';
+  };
+  const RGB = (hex) => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+
   function buildBase() {
     const c = document.createElement('canvas'); c.width = c.height = RES;
     const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
-    const segs = WH.segments, n = segs.length, a = (Math.PI * 2) / n, cx = RES / 2, R = 54;
+    const segs = WH.segments, n = segs.length, a = (Math.PI * 2) / n, cx = RES / 2, R = WR;
     const img = x.createImageData(RES, RES);
-    let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     for (let py = 0; py < RES; py++) for (let px = 0; px < RES; px++) {
       const dx = px + 0.5 - cx, dy = py + 0.5 - cx, r = Math.sqrt(dx * dx + dy * dy);
       if (r > R) continue;
       let ang = Math.atan2(dy, dx) + Math.PI / 2 + a / 2; ang = ((ang % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
       const i = Math.floor(ang / a) % n;
-      const edge = Math.abs((ang / a) - Math.round(ang / a)) * a * r < 0.9;
-      const col = WOOL[i % WOOL.length];
-      const nn = parseInt(col.slice(1), 16);
-      const f = edge ? 0.45 : (0.86 + rnd() * 0.22) * (r > R - 3 ? 0.78 : 1);
+      const distEdge = Math.abs((ang / a) - Math.round(ang / a)) * a * r;
+      const [cr, cg, cb] = RGB(WOOL[i % WOOL.length]);
+      let f = WOOL_T[(py % 16) * 16 + (px % 16)];
+      if (distEdge < 1) f = 0.42; else if (distEdge < 2) f *= 0.82;
+      if (r > R - 1.2) f = 0.4; else if (r > R - 2.6) f *= 0.8;
+      if (r < HUB + 2) f *= 0.7;
       const k = (py * RES + px) * 4;
-      img.data[k] = Math.min(255, (nn >> 16) * f); img.data[k + 1] = Math.min(255, ((nn >> 8) & 255) * f); img.data[k + 2] = Math.min(255, (nn & 255) * f); img.data[k + 3] = 255;
+      img.data[k] = Math.min(255, cr * f); img.data[k + 1] = Math.min(255, cg * f); img.data[k + 2] = Math.min(255, cb * f); img.data[k + 3] = 255;
     }
     x.putImageData(img, 0, 0);
     segs.forEach((s, i) => {
       const im = imgs[ICON[s.id] || 'paper'];
       if (!im || !im.complete || !im.naturalWidth) return;
-      const ang = -Math.PI / 2 + i * a, rr = 37;
+      const ang = -Math.PI / 2 + i * a, rr = (R + HUB) / 2 + 4;
       x.save(); x.translate(Math.round(cx + Math.cos(ang) * rr), Math.round(cx + Math.sin(ang) * rr)); x.rotate(ang + Math.PI / 2);
-      x.drawImage(im, -8, -8, 16, 16); x.restore();
+      x.globalAlpha = 0.35; x.drawImage(im, -15, -15, 32, 32); // stín
+      x.globalAlpha = 1; x.drawImage(im, -16, -17, 32, 32); x.restore();
     });
     base = c;
+    // statický rám z prken (pevná mřížka, neotáčí se)
+    const f = document.createElement('canvas'); f.width = f.height = RES;
+    const fx = f.getContext('2d'); const fi = fx.createImageData(RES, RES);
+    for (let py = 0; py < RES; py++) for (let px = 0; px < RES; px++) {
+      const dx = px + 0.5 - cx, dy = py + 0.5 - cx, r = Math.sqrt(dx * dx + dy * dy);
+      if (r <= R - 0.5 || r > RIM) continue;
+      let col = RGB(PLANK(px, py)), m = 1;
+      if (r > RIM - 1.3 || r < R + 0.8) { col = [58, 40, 20]; }
+      else if (r > RIM - 2.6) m = 0.78; else if (r < R + 2) m = 0.85;
+      const k = (py * RES + px) * 4;
+      fi.data[k] = col[0] * m; fi.data[k + 1] = col[1] * m; fi.data[k + 2] = col[2] * m; fi.data[k + 3] = 255;
+    }
+    fx.putImageData(fi, 0, 0);
+    frame = f;
   }
+  let frame = null;
+  const WR = 98, RIM = 112, HUB = 30;
 
   function draw() {
     const c = document.querySelector('#mwWheel canvas.mw-c');
@@ -1469,22 +1509,17 @@
     const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
     x.clearRect(0, 0, RES, RES);
     const cx = RES / 2;
-    // dřevěný rám (prkna)
-    for (let py = 0; py < RES; py++) for (let px = 0; px < RES; px++) {
-      const dx = px + 0.5 - cx, dy = py + 0.5 - cx, r = Math.sqrt(dx * dx + dy * dy);
-      if (r <= 54 || r > 62) continue;
-      const band = (r > 61 || r < 55.2) ? 0.55 : ((Math.floor((Math.atan2(dy, dx) + Math.PI) * 9) % 2) ? 0.92 : 1.05);
-      x.fillStyle = shade('#a07a45', band * (0.94 + ((px * 7 + py * 13) % 5) * 0.03)); x.fillRect(px, py, 1, 1);
-    }
-    // otáčené kolo
+    x.drawImage(frame, 0, 0);
     x.save(); x.translate(cx, cx); x.rotate(rot); x.drawImage(base, -cx, -cx); x.restore();
-    // lampy na rámu
-    const L = 24;
+    // redstone lampy na rámu (4×4 jako bloky)
+    const L = 20;
     for (let i = 0; i < L; i++) {
-      const ang = (i / L) * Math.PI * 2, lx = Math.round(cx + Math.cos(ang) * 58 - 1.5), ly = Math.round(cx + Math.sin(ang) * 58 - 1.5);
+      const ang = (i / L) * Math.PI * 2, lx = Math.round(cx + Math.cos(ang) * (WR + RIM) / 2 - 3), ly = Math.round(cx + Math.sin(ang) * (WR + RIM) / 2 - 3);
       const on = spinning ? ((i + lamps) % 3 === 0) : (i % 2 === 0);
-      x.fillStyle = on ? '#ffe27a' : '#6b4a1f'; x.fillRect(lx, ly, 3, 3);
-      if (on) { x.fillStyle = '#fff6c8'; x.fillRect(lx + 1, ly + 1, 1, 1); }
+      x.fillStyle = '#2b1d0e'; x.fillRect(lx - 1, ly - 1, 8, 8);
+      x.fillStyle = on ? '#f9c74f' : '#5a3a1c'; x.fillRect(lx, ly, 6, 6);
+      x.fillStyle = on ? '#fff3b0' : '#7a5228'; x.fillRect(lx + 1, ly + 1, 2, 2); x.fillRect(lx + 3, ly + 3, 2, 2);
+      if (on) { x.fillStyle = '#e09a1f'; x.fillRect(lx + 4, ly + 1, 1, 1); x.fillRect(lx + 1, ly + 4, 1, 1); }
     }
   }
 
@@ -1499,6 +1534,19 @@
       <div class="mw-right"><div class="mw-title">Co můžeš vyhrát</div><div class="mw-slots"></div>
         <div class="mw-title">Poslední výhry</div><ul class="mw-recent"></ul></div>`;
     box.querySelector('.mw-hub').addEventListener('click', spin);
+    try { // zlatý blok 16×16
+      const g = document.createElement('canvas'); g.width = g.height = 16; const gx = g.getContext('2d');
+      for (let y = 0; y < 16; y++) for (let xx = 0; xx < 16; xx++) {
+        let col = '#f5d33a';
+        const h = H(xx, y, 11);
+        if (y === 0 || xx === 0) col = '#fffbb0'; else if (y === 15 || xx === 15) col = '#b5810a';
+        else if (y === 1 || xx === 1) col = '#ffe970'; else if (y === 14 || xx === 14) col = '#d9a514';
+        else if ((y === 5 || y === 10) && h > 0.35) col = '#e6bb22'; else if (h > 0.9) col = '#fff19a'; else if (h < 0.08) col = '#e2b21c';
+        gx.fillStyle = col; gx.fillRect(xx, y, 1, 1);
+      }
+      const hub = box.querySelector('.mw-hub');
+      hub.style.background = `url(${g.toDataURL()}) center/100% 100% no-repeat`;
+    } catch (e) { /* CSS záloha */ }
     return box;
   }
 
