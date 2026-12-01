@@ -1,0 +1,22 @@
+name: WylPets
+version: '1.0.0'
+main: cz.wylvarion.pets.WylPets
+api-version: '1.21'
+author: Wylvarion
+description: Líheň vajec (Drakonin) a expedice petů
+softdepend: [ItemsAdder, MCPets, LuckPerms]
+commands:
+  lihen:
+    description: Líheň vajec
+    aliases: [incubator, vejce]
+  expedice:
+    description: Expedice petů
+    aliases: [expedition, petexpedice]
+  wylpets:
+    description: WylPets admin
+    usage: /wylpets <reload|give egg|give scepter|finish> <hráč>
+permissions:
+  wylpets.admin:
+    default: op
+  wylpets.slots.3:
+    default: false

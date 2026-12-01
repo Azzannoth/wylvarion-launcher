@@ -1,0 +1,49 @@
+prefix: '<gradient:#ff8a3d:#c084fc><b>Líheň</b></gradient> <dark_gray>»</dark_gray> '
+
+hatchery:
+  egg-item: 'drakonin:drakonin_egg'
+  hatch-hours: 6
+  slots: 2               # +1 s oprávněním wylpets.slots.3
+  # co se vylíhne (váha = šance); vzácnější barvy mají menší váhu
+  results:
+    fire:     {weight: 20, name: '<#ff6a3d>Baby Drakonin – Fire',     perm: 'mcpets.nocsy_drakonin_baby.fire'}
+    forest:   {weight: 20, name: '<#7dd35a>Baby Drakonin – Forest',   perm: 'mcpets.nocsy_drakonin_baby.forest'}
+    water:    {weight: 18, name: '<#5bc8ff>Baby Drakonin – Water',    perm: 'mcpets.nocsy_drakonin_baby.water'}
+    cloud:    {weight: 15, name: '<#e8f2ff>Baby Drakonin – Cloud',    perm: 'mcpets.nocsy_drakonin_baby.cloud'}
+    poison:   {weight: 12, name: '<#9be15d>Baby Drakonin – Poison',   perm: 'mcpets.nocsy_drakonin_baby.poison'}
+    volcanic: {weight: 7,  name: '<#ff3d1f>Baby Drakonin – Volcanic', perm: 'mcpets.nocsy_drakonin_baby.volcanic', rare: true}
+    night:    {weight: 5,  name: '<#6b6bff>Baby Drakonin – Night',    perm: 'mcpets.nocsy_drakonin_baby.night', rare: true}
+    dark:     {weight: 3,  name: '<#b05cff>Baby Drakonin – Dark',     perm: 'mcpets.nocsy_drakonin_baby.dark', rare: true}
+  # když už hráč vylíhnutou barvu má
+  duplicate-rewards: ['eco give %player% 5000', 'gems give %player% 10']
+  duplicate-text: '5 000 $ a 10 gemů'
+
+expedition:
+  max-active: 1          # +1 s oprávněním wylpets.slots.3
+  # mazlíčci, které lze poslat (perm z MCPets); tier 1-3 zvyšuje kořist
+  pets:
+    drakonin_baby: {name: 'Baby Drakonin', perm-prefix: 'mcpets.nocsy_drakonin_baby.', tier: 1, icon: BLAZE_ROD}
+    drakonin:      {name: 'Drakonin', perm-prefix: 'mcpets.nocsy_drakonin.', tier: 3, icon: DRAGON_HEAD}
+    fenrir:        {name: 'Fenrir', perm: 'wylvarion.pets.fenrir', tier: 2, icon: BONE}
+    ignis:         {name: 'Ignis', perm: 'wylvarion.pets.ignis', tier: 2, icon: BLAZE_POWDER}
+    void:          {name: 'Void', perm: 'wylvarion.pets.void', tier: 2, icon: ENDER_PEARL}
+    frostveil:     {name: 'Frostveil', perm: 'wylvarion.pets.frostveil', tier: 2, icon: PACKED_ICE}
+    sylvaris:      {name: 'Sylvaris', perm: 'wylvarion.pets.sylvaris', tier: 2, icon: OAK_SAPLING}
+    ent:           {name: 'Ent', perm: 'mcpet.pet_ent', tier: 1, icon: OAK_LOG}
+    warrior:       {name: 'Válečník', perm: 'mcpet.pet_warrior', tier: 1, icon: IRON_SWORD}
+  durations:
+    short: {hours: 1, name: 'Krátká výprava', icon: LEATHER_BOOTS, rolls: 1}
+    medium: {hours: 4, name: 'Dlouhá výprava', icon: IRON_BOOTS, rolls: 3}
+    long: {hours: 8, name: 'Velká výprava', icon: DIAMOND_BOOTS, rolls: 5}
+  # kořist – každý „hod“ vybere jednu položku podle váhy; tier mazlíčka přidává hody
+  loot:
+    money_s: {weight: 30, text: '1 500 $', commands: ['eco give %player% 1500']}
+    money_m: {weight: 12, text: '4 000 $', commands: ['eco give %player% 4000']}
+    xp: {weight: 20, text: '16× XP lahvička', commands: ['give %player% experience_bottle 16']}
+    gems: {weight: 10, text: '5 gemů', commands: ['gems give %player% 5']}
+    vote: {weight: 10, text: 'Vote klíč', commands: ['phoenixc giveKey vote %player% 1']}
+    diamonds: {weight: 8, text: '3× Diamant', commands: ['give %player% diamond 3']}
+    food: {weight: 12, text: '16× Zlatá mrkev', commands: ['give %player% golden_carrot 16']}
+    mystic: {weight: 3, text: 'Mystic klíč', commands: ['phoenixc giveKey mystic %player% 1']}
+    egg: {weight: 1.2, text: 'Drakonin vejce!', commands: ['iagive %player% drakonin:drakonin_egg 1'], rare: true, min-hours: 4}
+    scepter: {weight: 0.6, text: 'Drakonin žezlo (evoluce)!', commands: ['iagive %player% drakonin:drakonin_scepter 1'], rare: true, min-hours: 8}
