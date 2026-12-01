@@ -1307,7 +1307,7 @@
     const sec = document.createElement('section');
     sec.className = 'panel'; sec.dataset.panel = 'akce'; sec.id = 'panel-akce'; sec.hidden = true;
     sec.innerHTML = `<div class="wrap section-head"><div class="eyebrow">Hra</div><h2>Akce a odměny</h2>
-        <p>Každý den zdarma točíš kolem štěstí, plníš výzvy Wylvarion Passu a hlídáš, kdy se zakope poklad nebo vyjde Prokletý měsíc.</p></div>
+        <p>Každý den zdarma točíš kolem štěstí, plníš výzvy Wylvarion Passu a hlídáš, kdy vyjde Prokletý měsíc.</p></div>
       <div class="wrap ak-tabs" role="tablist">
         <button type="button" data-ak="kolo"><span class="ak-ic"><img src="${mc('gold_ingot')}" alt=""></span>Kolo štěstí</button>
         <button type="button" data-ak="pass"><span class="ak-ic"><img src="${mc('nether_star')}" alt=""></span>Wylvarion Pass</button>
@@ -1334,7 +1334,7 @@
       s.id = 'hsAkce'; s.className = 'wrap home-section ak-strip';
       s.innerHTML = `<button type="button" data-go="kolo"><img src="${mc('gold_ingot')}" alt=""><span><b>Kolo štěstí</b><small>Jedno točení zdarma každý den</small></span><i>›</i></button>
         <button type="button" data-go="pass"><img src="${mc('nether_star')}" alt=""><span><b>Wylvarion Pass</b><small>Zimní sezóna · výzvy a odměny</small></span><i>›</i></button>
-        <button type="button" data-go="akce"><img src="${mc('map')}" alt=""><span><b>Živé akce</b><small id="hsAkceLive">Lov na poklad, Prokletý měsíc</small></span><i>›</i></button>`;
+        <button type="button" data-go="akce"><img src="${mc('map')}" alt=""><span><b>Živé akce</b><small id="hsAkceLive">Prokletý měsíc a další</small></span><i>›</i></button>`;
       anchor.parentNode.insertBefore(s, anchor.nextSibling);
       s.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => go(b.dataset.go)));
     }
@@ -1362,7 +1362,7 @@
       cards.push(`<div class="hp-card is-live tr"><div class="hp-ic"><img src="${mc('iron_pickaxe')}" alt=""></div><div class="hp-body"><small>Lov na poklad · <b class="hp-live">PROBÍHÁ</b></small>
         <b class="hp-title">Kdo první vykope truhlu, vyhraje</b><p>Odměna: ${esc(t.reward)}. Zbývá <b data-cd="${t.endsAt}">${mmss(t.endsAt - now)}</b>.</p>
         <ol class="hp-hints">${hints || '<li>Nápověda už je na cestě…</li>'}</ol>${(t.hints || []).length < (t.total || 0) ? '<em>Další nápověda přijde za pár minut, ve hře je i <code>/poklad</code>.</em>' : ''}</div></div>`);
-    } else {
+    } else if (false) {
       cards.push(`<div class="hp-card tr"><div class="hp-ic"><img src="${mc('iron_pickaxe')}" alt=""></div><div class="hp-body"><small>Lov na poklad</small><b class="hp-title">Zakopaná truhla plná odměn</b>
         <p>Začíná ${esc(sched(t.schedule) || 'pravidelně')}. Nápovědy chodí do chatu i sem.${t.last ? ` Naposledy ho našel <b>${esc(t.last.name)}</b> (${ago(t.last.at)}).` : ''}</p></div></div>`);
     }
@@ -1382,7 +1382,7 @@
     }
     box.innerHTML = cards.join('');
     const live = document.getElementById('hsAkceLive');
-    if (live) live.innerHTML = t.active ? '<b class="ak-dot">●</b> Lov na poklad právě běží!' : m.active ? '<b class="ak-dot">●</b> Prokletý měsíc právě teď!' : b.active ? '<b class="ak-dot">●</b> Boss řádí ve světě!' : 'Lov na poklad, Prokletý měsíc';
+    if (live) live.innerHTML = t.active ? '<b class="ak-dot">●</b> Lov na poklad právě běží!' : m.active ? '<b class="ak-dot">●</b> Prokletý měsíc právě teď!' : b.active ? '<b class="ak-dot">●</b> Boss řádí ve světě!' : 'Prokletý měsíc a další';
   }
   async function loadEvents() {
     try { EX = await (await fetch(`${API}/extras.php`, { credentials: 'same-origin' })).json(); } catch (e) { EX = null; }
