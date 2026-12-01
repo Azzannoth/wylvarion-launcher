@@ -726,4 +726,3 @@
 @keyframes mwIn{from{transform:translateY(-120%);opacity:0}} @keyframes mwOut{to{transform:translateY(-120%);opacity:0}}
 @media (max-width:900px){.mw{grid-template-columns:1fr;padding:16px;}.mw-toast{right:0;}}
 #panel-akce>.wrap{margin-left:auto;margin-right:auto;}
-#panel-akce{padding-top:110px;padding-bottom:60px;}
