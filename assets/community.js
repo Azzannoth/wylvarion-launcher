@@ -1846,3 +1846,107 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
+
+/* =================== WIKI: prosinec 2026 – nové funkce =================== */
+(function () {
+  'use strict';
+  if (typeof WIKI_HUB === 'undefined' || typeof WIKI_ARTICLES === 'undefined') return;
+  const add = (id, icon, title, teaser, cats, html) => {
+    if (WIKI_ARTICLES[id]) return;
+    WIKI_ARTICLES[id] = { icon, title, teaser, html };
+    WIKI_HUB.unshift({ id, icon, title, teaser });
+    if (typeof WIKI_CATS !== 'undefined') WIKI_CATS[id] = cats;
+  };
+  const st = (n) => `<span style="color:${n === 5 ? '#ff5a7a' : '#FACC15'}">${'★'.repeat(n)}</span><span style="opacity:.25">${'★'.repeat(5 - n)}</span>`;
+
+  add('wylvarion-pass', 'nether_star', 'Wylvarion Pass', 'Sezónní pass: 50 úrovní, denní a týdenní výzvy, odměny FREE i PREMIUM.', ['Hraní', 'Návod'], `
+    <p><strong>Wylvarion Pass</strong> je sezónní pass. Aktuální <strong>Zimní sezóna</strong> běží do <strong>28. 2. 2027</strong>. Otevřeš ho příkazem <code>/pass</code>.</p>
+    <h3>Jak získat XP</h3>
+    <ul>
+      <li><strong>Denní výzvy</strong> – každý den 3 nové, za každou <strong>+200 XP</strong>.</li>
+      <li><strong>Týdenní výzvy</strong> – každé pondělí 5 nových, za každou <strong>+800 XP</strong>.</li>
+      <li><strong>Hraní</strong> – 1 XP za minutu aktivní hry, max. 120 XP denně (AFK se nepočítá). Kolik máš, uvidíš v <code>/pass</code>.</li>
+    </ul>
+    <p>Každých <strong>1 500 XP</strong> = nová úroveň, celkem <strong>50 úrovní</strong>.</p>
+    <h3>Odměny</h3>
+    <ul>
+      <li><strong>FREE</strong> (pro všechny) – peníze a u každé úrovně předmět nebo klíč: diamanty, jablka, shulker, netherit, spawnery, Master klíče…</li>
+      <li><strong>★ PREMIUM</strong> – navíc gemy a klíč u každé úrovně, 15 Master klíčů, 4 spawnery, Elytra, Beacony, Glacial VIP (51 dní), aura Ledová Vánice a <strong>odznak ❄ za nickem navždy</strong> na úrovni 50.</li>
+    </ul>
+    <p>Premium koupíš v <a href="#shop">obchodě</a> – odměny dostaneš i zpětně za úrovně, které už máš.</p>
+    <h3>Ovládání menu</h3>
+    <ul><li>Jedna úroveň = jedna stránka. Vyzvednutá úroveň zmizí a <code>/pass</code> tě pustí na další.</li><li>Kniha dole = výzvy, zlatá helma = žebříček, vozík = vyzvednout vše.</li></ul>`);
+
+  add('kolo-stesti', 'gold_ingot', 'Kolo štěstí', 'Jedno točení zdarma každý den na webu – výhry přijdou rovnou do hry.', ['Návod'], `
+    <p>Na webu v záložce <a href="#akce">Akce a odměny</a> najdeš <strong>Kolo štěstí</strong>. Točit může každý hráč <strong>jednou denně</strong> (nové točení o půlnoci).</p>
+    <ul>
+      <li>Přihlas se na webu svým <strong>Minecraft účtem</strong> a klikni na zlatý blok <strong>TOČ</strong>.</li>
+      <li>Výhra přijde <strong>rovnou do hry</strong>. Když nejsi online, dostaneš ji po připojení.</li>
+      <li>Vyhrát můžeš peníze, XP, gemy (až 50), Vote, Mystic, Master i <strong>Vánoční klíč</strong>. Šance vidíš přímo u kola.</li>
+    </ul>`);
+
+  add('prokleta-noc', 'redstone', 'Prokletý měsíc', 'Jednou týdně v pátek večer krvavá noc – silnější mobové, dvojnásobný loot a úkoly noci.', ['Hraní'], `
+    <p><strong>Prokletý měsíc</strong> vychází <strong>jednou týdně v pátek večer</strong> (první herní noc po 19:00).</p>
+    <ul>
+      <li>Mobové mají <strong>víc životů a síly</strong> a chodí jich víc.</li>
+      <li>Padá z nich <strong>dvojnásobný loot a XP</strong>.</li>
+      <li><strong>Úkoly noci</strong> – zabij 15, 40 a 80 prokletých mobů a získej peníze, gemy i klíče.</li>
+      <li><strong>Přežij noc bez smrti</strong> (s aspoň 15 zabitími) a dostaneš bonus.</li>
+    </ul>
+    <p>Postup zjistíš příkazem <code>/mesic</code>.</p>`);
+
+  add('lihen-vajec', 'cake', 'Líheň vajec', 'Vylíhni si mládě drakonina z Drakonin vejce – i ve vzácných barvách.', ['Mazlíčci', 'Návod'], `
+    <p>Příkazem <code>/lihen</code> otevřeš líheň. Vlož do hnízda <strong>Drakonin vejce</strong> (klikni na něj ve svém inventáři).</p>
+    <ul>
+      <li>Vejce se líhne <strong>7 dní</strong> – i když nejsi online.</li>
+      <li>Máš <strong>2 hnízda</strong>, VIP má 3.</li>
+      <li>Vylíhne se <strong>Baby Drakonin</strong> v jedné z 8 barev: Fire, Forest, Water, Cloud, Poison a vzácné <strong>Volcanic, Night a Dark</strong>.</li>
+      <li>Mazlíček se ti odemkne v <code>/pets</code>. Když už barvu máš, dostaneš 5 000 $ a 10 gemů.</li>
+    </ul>
+    <h3>Kde vzít vejce</h3>
+    <ul><li>Z <strong>expedic</strong> (16 h a delší).</li><li>Z <strong>Master</strong> a <strong>Vánoční</strong> bedny.</li></ul>`);
+
+  add('evoluce-drakoninu', 'blaze_powder', 'Evoluce drakoninů', 'Mládě drakonina na levelu 50 vyroste po krmení Drakonin žezlem v dospělého draka.', ['Mazlíčci'], `
+    <p>Mládě drakonina sbírá XP za boj. Na <strong>levelu 50</strong> ho nakrm <strong>Drakonin žezlem</strong> a za chvilku <strong>vyroste v dospělého drakonina</strong> stejné barvy – na tom už se dá <strong>létat</strong>.</p>
+    <p>Žezlo získáš z <strong>expedic</strong> (32 h a delší), z Master a z Vánoční bedny.</p>`);
+
+  add('expedice-mazlicku', 'compass_00', 'Expedice mazlíčků', 'Pošli peta na výpravu na 8–64 hodin, vrátí se s kořistí i když jsi offline.', ['Mazlíčci', 'Návod'], `
+    <p>Příkazem <code>/expedice</code> pošleš svého <strong>peta</strong> (ne mounta) na výpravu.</p>
+    <table class="wiki-table"><thead><tr><th>Výprava</th><th>Délka</th><th>Kořist</th></tr></thead><tbody>
+      <tr><td>Průzkum</td><td>8 h</td><td>2 věci</td></tr><tr><td>Výprava</td><td>16 h</td><td>4 věci</td></tr>
+      <tr><td>Velká výprava</td><td>32 h</td><td>7 věcí</td></tr><tr><td>Legendární výprava</td><td>64 h</td><td>12 věcí</td></tr></tbody></table>
+    <ul>
+      <li><strong>Silnější pet</strong> (★★ Wylvarion peti) přinese víc.</li>
+      <li>Najednou můžeš mít <strong>2 výpravy</strong>, VIP 3.</li>
+      <li>Kořist: peníze, XP, gemy, klíče, diamanty – a vzácně <strong>Drakonin vejce</strong> (od 16 h), <strong>Master klíč a Drakonin žezlo</strong> (od 32 h).</li>
+    </ul>`);
+
+  add('bedny-vzacnost', 'trial_key', 'Bedny a vzácnost', 'Hvězdičky vzácnosti u beden, Master bedna, Vánoční limitka a Master PvP set.', ['Ekonomika', 'Návod'], `
+    <p>Každá bedna má <strong>hvězdičky vzácnosti</strong> – vidíš je v hologramu nad bednou i v obchodě.</p>
+    <table class="wiki-table"><thead><tr><th>Vzácnost</th><th>Bedny</th></tr></thead><tbody>
+      <tr><td>${st(5)} Limitka</td><td>Vánoční, Bloody</td></tr>
+      <tr><td>${st(4)} Sezónní</td><td>Glacial, Fallen, Inferno, Titan, Master, VIP+</td></tr>
+      <tr><td>${st(3)}</td><td>Mystic, Fresh, VIP</td></tr>
+      <tr><td>${st(2)}</td><td>Epic</td></tr>
+      <tr><td>${st(1)}</td><td>Vote, Kill, Daily, PlayTime, AFK, Quest</td></tr></tbody></table>
+    <h3>Master bedna</h3>
+    <p>Na spawnu mezi Vote a Quest bednou. Master klíče získáš za <a href="#wiki/hlasovaci-questy">hlasovací questy</a>, z passu a z expedic. Uvnitř: peníze, gemy, klíče se skiny, ledové bloky, froglighty, 13 druhů spawnerů, Elytra, Beacon, netherit, Drakonin vejce a <strong>Master PvP set</strong> (silný proti hráčům).</p>
+    <h3>🎄 Vánoční bedna (limitka)</h3>
+    <p>Jen do Vánoc. Klíč koupíš v <a href="#shop">obchodě</a> nebo vytočíš v kole štěstí. Uvnitř je <strong>Vánoční set</strong> (nejsilnější PvE set), Santa, Elfí a Perníčkový set, 2× Master klíč, až 100 000 $, 150 gemů, Elytra, Beacon, spawnery a Drakonin vejce.</p>`);
+
+  add('hlasovaci-questy', 'experience_bottle', 'Hlasovací questy', '100 questů za hlasování – každý milník dává peníze a Master klíče.', ['Ekonomika'], `
+    <p>Za každý hlas na serverlistech se ti <strong>automaticky</strong> počítá postup ve <strong>100 hlasovacích questech</strong> (od 10 do 100 000 hlasů). Otevřeš je příkazem <code>/votequesty</code>.</p>
+    <ul><li>Každý milník dává <strong>peníze</strong> (8 $ za hlas) a <strong>Master klíče</strong> – čím vyšší milník, tím víc klíčů.</li><li>Hlasovat můžeš každé 2 hodiny – <a href="#vote">Hlasování</a>.</li></ul>`);
+
+  add('trh-a-burza', 'emerald', 'Trh a burza', 'Aukce z /ah na webu s upozorněním a burza surovin s grafem cen.', ['Ekonomika'], `
+    <p>Na webu v menu <strong>Hra → <a href="#trh">Trh a burza</a></strong> uvidíš:</p>
+    <ul>
+      <li><strong>Aukci</strong> – všechno, co se právě prodává v <code>/ah</code> (předmět, enchanty, cena, prodejce, čas do konce). Můžeš hledat a řadit.</li>
+      <li><strong>Upozornění</strong> – po přihlášení si nastav, co hledáš (např. „elytra do 50 000 $“). Jakmile to někdo dá do aukce, napíše ti to hra.</li>
+      <li><strong>Burzu surovin</strong> – ceny zlata, železa a diamantů z <code>/invest</code> s grafem za 7 dní. Kup levně, prodej draze!</li>
+    </ul>`);
+
+  add('patpat', 'heart', 'PatPat', 'Hlaď hráče a mazlíčky – měsíční žebříček, TOP 3 odměny a serverový cíl.', ['Komunita'], `
+    <p>Každé <strong>pohlazení</strong> (PatPat) se počítá. Statistiky uvidíš příkazem <code>/patpat</code>, žebříček <code>/patpat top</code>.</p>
+    <ul><li><strong>TOP 3</strong> hráči měsíce dostanou peníze, Vote klíče a gemy.</li><li>Když server dohromady splní <strong>měsíční cíl</strong>, dostanou odměnu všichni.</li></ul>`);
+})();
