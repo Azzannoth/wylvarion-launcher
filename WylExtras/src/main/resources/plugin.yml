@@ -1,10 +1,10 @@
 name: WylExtras
-version: '1.0.3'
+version: '1.0.4'
 main: cz.wylvarion.extras.WylExtras
 api-version: '1.21'
 author: Wylvarion
 description: Lov na poklad, světoví bossové, Prokletý měsíc a výhry z kola štěstí na webu
-softdepend: [MythicMobs, WylWeb]
+softdepend: [MythicMobs, WylWeb, PlaceholderAPI, WylPack, ItemsAdder]
 commands:
   poklad:
     description: Lov na poklad – nápovědy

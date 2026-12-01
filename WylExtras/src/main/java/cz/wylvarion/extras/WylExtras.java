@@ -59,6 +59,7 @@ public final class WylExtras extends JavaPlugin implements Listener {
         int iv = Math.max(20, getConfig().getInt("web.interval-seconds", 60));
         Bukkit.getScheduler().runTaskTimer(this, () -> { webDirty = true; }, 20L * iv, 20L * iv);
         Bukkit.getScheduler().runTaskTimer(this, this::flushWeb, 100L, 100L);
+        if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) { try { new WylUi(this).register(); } catch (Throwable t) { getLogger().warning("WylUi: " + t.getMessage()); } }
         getLogger().info("WylExtras zapnut (poklad, světoví bossové, Prokletý měsíc, kolo štěstí).");
     }
 
