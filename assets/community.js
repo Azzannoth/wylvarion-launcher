@@ -1485,17 +1485,25 @@
     const days = end ? Math.max(0, Math.ceil((end - new Date()) / 86400000)) : null;
     const top = (P.top || []).filter((x) => x.xp > 0).slice(0, 10).map((x, i) => `<li><span>${i + 1}.</span><img src="https://mc-heads.net/avatar/${encodeURIComponent(x.n)}/24" alt="" loading="lazy">${esc(x.n)}<em>úr. ${Math.min(P.maxLevel, Math.floor(x.xp / per))}</em></li>`).join('');
     const chs = (l) => (l || []).map((c) => `<li>${esc(c.name)}</li>`).join('');
-    const track = (P.levels || []).map((l) => `<div class="ps-lv${l.l % 10 === 0 ? ' is-big' : ''}"><b>${l.l}</b><div class="ps-free" title="Free">${esc(l.free)}</div><div class="ps-prem" title="Premium">${esc(l.prem)}</div></div>`).join('');
+    const clean = (t) => esc(String(t || '').split(', ').filter((x) => !/^[\d ]+ \$$|^3 gemy$|^Vote klíč$/.test(x)).join(' · ') || String(t || '').split(', ')[0]);
+    const track = (P.levels || []).filter((l) => l.l % 5 === 0).map((l) => `<div class="ps-ms${l.l % 25 === 0 ? ' is-big' : ''}"><div class="ps-ms-n"><small>úroveň</small><b>${l.l}</b></div>
+        <div class="ps-ms-r"><span class="f">FREE</span>${clean(l.free)}</div><div class="ps-ms-r p"><span class="p">★ PREMIUM</span>${clean(l.prem)}</div></div>`).join('');
     const sec = document.createElement('div');
     sec.id = 'hsPass';
     sec.className = 'wrap home-section ps-wrap';
-    sec.innerHTML = `<div class="ps-head"><div><div class="eyebrow">Sezónní pass</div><h2>Wylvarion Pass <span>· ${esc(P.season)}</span></h2>
-        <p>Plň denní a týdenní výzvy, sbírej XP a odemykej odměny na ${P.maxLevel} úrovních. Free řada je pro všechny, Premium přidává gemy, Master klíče, Glacial VIP a odznak ❄.${days !== null ? ` Sezóna končí za <b>${days} dní</b>.` : ''} Ve hře: <code>/pass</code></p></div></div>
+    sec.innerHTML = `<div class="ps-head"><div class="eyebrow">Sezónní pass · ${esc(P.season)}</div><h2>Wylvarion Pass</h2>
+        <p>${days !== null ? `Sezóna končí za <b>${days} dní</b>. ` : ''}Ve hře otevřeš příkazem <code>/pass</code>.</p></div>
+      <div class="ps-steps">
+        <div><span>1</span><b>Plň výzvy</b><small>3 denní a 5 týdenních úkolů – kopání, farmení, lov, rybaření…</small></div>
+        <div><span>2</span><b>Sbírej XP</b><small>Za výzvy a za čas ve hře. Každých ${per} XP = nová úroveň (celkem ${P.maxLevel}).</small></div>
+        <div><span>3</span><b>Vyzvedni odměny</b><small>Každá úroveň má odměnu <em class="f">FREE</em> pro všechny a <em class="p">★ PREMIUM</em> pro majitele passu.</small></div>
+      </div>
       <div class="ps-grid">
         <div class="ps-box"><small>☀ Dnešní výzvy</small><ul class="ps-ch">${chs(P.daily)}</ul><small>🗓 Výzvy tohoto týdne</small><ul class="ps-ch">${chs(P.weekly)}</ul></div>
         <div class="ps-box"><small>🏆 Nejvyšší úrovně</small><ol class="ps-top">${top || '<li>Sezóna právě začala – buď první!</li>'}</ol></div>
       </div>
-      <div class="ps-track-wrap"><div class="ps-legend"><span class="f">FREE</span><span class="p">PREMIUM</span></div><div class="ps-track">${track}</div></div>`;
+      <div class="ps-msh"><small>Hlavní odměny</small><span>každá úroveň mezi nimi dává peníze, premium i gemy a klíče</span></div>
+      <div class="ps-mss">${track}</div>`;
     anchor.parentNode.insertBefore(sec, anchor.nextSibling);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
