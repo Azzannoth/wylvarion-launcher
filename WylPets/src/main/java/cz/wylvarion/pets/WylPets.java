@@ -261,7 +261,7 @@ public final class WylPets extends JavaPlugin implements Listener {
 
     List<PetDef> owned(Player p) {
         List<PetDef> l = new ArrayList<>();
-        for (PetDef d : petDefs) if (p.isPermissionSet(d.perm()) ? p.hasPermission(d.perm()) : false) l.add(d);
+        for (PetDef d : petDefs) if (!d.mount() && p.isPermissionSet(d.perm()) && p.hasPermission(d.perm())) l.add(d);
         return l;
     }
 
