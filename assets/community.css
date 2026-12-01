@@ -744,3 +744,9 @@
 .pass-shop-r small{color:var(--parchment-dim);text-transform:none;letter-spacing:0;font-weight:600;}
 .ps-buy{margin-top:4px;}
 @media (max-width:700px){.pass-shop ul{grid-template-columns:1fr;}}
+.hs-live-more small{display:block;color:var(--parchment-dim);font-weight:700;margin:10px 0 6px;}
+.hs-live-sw{display:flex;flex-wrap:wrap;gap:6px;}
+.hs-live-sw button{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:#fff;font:700 13px var(--font-body);cursor:pointer;}
+.hs-live-sw button.is-on{border-color:#ef4444;background:rgba(239,68,68,.15);}
+.hs-live-sw .pf{font-size:10px;font-weight:800;padding:1px 5px;border-radius:5px;}
+.pf-twitch{background:#9146ff;color:#fff;} .pf-kick{background:#53fc18;color:#0b0b0b;}

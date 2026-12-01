@@ -1060,24 +1060,27 @@
       if (!anchor) return;
       anchor.parentNode.insertBefore(box, anchor);
     }
-    const main = wyl.find((s) => s.platform === 'twitch') || wyl[0];
-    if (box.dataset.main === main.nick + main.platform && box.querySelector('iframe')) {
+    const pick = box.dataset.pick && wyl.find((s) => s.nick === box.dataset.pick);
+    const main = pick || wyl.find((s) => s.platform === 'twitch') || wyl[0];
+    const sig = wyl.map((s) => s.nick).join(',');
+    if (box.dataset.main === main.nick + main.platform && box.dataset.sig === sig && box.querySelector('iframe')) {
       box.querySelector('.hs-live-since').textContent = `živě ${liveSince(main.since)}`;
       return;
     }
-    box.dataset.main = main.nick + main.platform;
+    box.dataset.main = main.nick + main.platform; box.dataset.sig = sig;
     const embed = main.platform === 'twitch'
       ? `<iframe src="https://player.twitch.tv/?channel=${encodeURIComponent(main.channel)}&parent=${encodeURIComponent(host)}&muted=true" allowfullscreen title="Stream ${esc(main.nick)}"></iframe>`
-      : `<a class="hs-live-kick" href="${esc(main.url)}" target="_blank" rel="noopener">▶ Sledovat na Kicku</a>`;
+      : `<iframe src="https://player.kick.com/${encodeURIComponent(main.channel)}?muted=true&autoplay=true" allowfullscreen title="Stream ${esc(main.nick)}"></iframe>`;
     box.innerHTML = `<div class="hs-live-card">
       <div class="hs-live-info"><span class="hs-live-dot">🔴 PRÁVĚ ŽIVĚ</span>
         <h2>${esc(main.nick)} streamuje Wylvarion!</h2>
         <p>${esc(main.title)}</p><em class="hs-live-since">živě ${liveSince(main.since)}</em>
         <div class="hs-live-btns"><a class="btn btn-primary btn-sm" href="${esc(main.url)}" target="_blank" rel="noopener">Sledovat na ${main.platform === 'twitch' ? 'Twitchi' : 'Kicku'}</a>
         <button type="button" class="btn btn-ghost btn-sm" data-hs-tvurci>Všichni tvůrci</button></div>
-        ${wyl.length > 1 ? `<div class="hs-live-more">Živě jsou i: ${wyl.filter((s) => s !== main).map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.nick)}</a>`).join(', ')}</div>` : ''}
+        ${wyl.length > 1 ? `<div class="hs-live-more"><small>Živě je teď ${wyl.length} tvůrců – přepni:</small><div class="hs-live-sw">${wyl.map((s) => `<button type="button" class="${s === main ? 'is-on' : ''}" data-live-pick="${esc(s.nick)}"><span class="pf pf-${s.platform}">${s.platform === 'kick' ? 'KICK' : 'TWITCH'}</span>${esc(s.nick)}</button>`).join('')}</div></div>` : ''}
       </div>
       <div class="hs-live-embed">${embed}</div></div>`;
+    box.querySelectorAll('[data-live-pick]').forEach((b) => b.addEventListener('click', () => { box.dataset.pick = b.dataset.livePick; box.dataset.main = ''; renderHomeLive(); }));
     box.querySelector('[data-hs-tvurci]')?.addEventListener('click', () => { if (typeof showPanel === 'function') { showPanel('influencer'); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
   }
   async function liveLoad() {
