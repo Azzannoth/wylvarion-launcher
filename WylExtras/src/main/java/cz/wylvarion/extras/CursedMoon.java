@@ -67,7 +67,6 @@ public final class CursedMoon implements Listener {
         if (active) {
             if (time < 12900 || time >= 23000) { finish(true); return; }
             if (bar != null) bar.progress((float) Math.max(0, Math.min(1, (23000 - time) / 10000.0)));
-            if (rnd.nextInt(3) == 0) ambient(w);
             return;
         }
         if (!pl.getConfig().getBoolean("moon.enabled", true)) return;
@@ -96,7 +95,7 @@ public final class CursedMoon implements Listener {
         Title t = Title.title(WylExtras.MM.deserialize("<#d81f35><b>☾ Prokletý měsíc</b>"),
                 WylExtras.MM.deserialize("<gray>Mobové sílí… a padá z nich dvojnásobek"),
                 Title.Times.times(Duration.ofMillis(600), Duration.ofSeconds(4), Duration.ofSeconds(1)));
-        for (Player p : w.getPlayers()) { p.showTitle(t); p.showBossBar(bar); p.playSound(p.getLocation(), Sound.AMBIENT_CAVE, 1f, 0.6f); p.playSound(p.getLocation(), Sound.ENTITY_WITHER_AMBIENT, 0.4f, 0.5f); }
+        for (Player p : w.getPlayers()) { p.showTitle(t); p.showBossBar(bar); p.playSound(p.getLocation(), Sound.AMBIENT_CAVE, 0.1f, 0.6f); p.playSound(p.getLocation(), Sound.ENTITY_WITHER_AMBIENT, 0.04f, 0.5f); }
         StringBuilder q = new StringBuilder();
         for (int n : thresholds()) q.append(q.length() > 0 ? ", " : "").append(n);
         pl.broadcast("<#d81f35><b>☾ PROKLETÝ MĚSÍC!</b> <white>Nad světem vychází krvavý měsíc. Mobové mají víc životů a síly, ale padá z nich <#ffd54a>dvojnásobný loot a XP</#ffd54a>. "
@@ -204,7 +203,7 @@ public final class CursedMoon implements Listener {
             if (n >= t && got.add(t)) {
                 pl.runRewards(pl.getConfig().getStringList("moon.quests." + t), k.getName());
                 k.sendMessage(pl.msg("<#d81f35>☾ Úkol Prokletého měsíce splněn: <white>" + t + " prokletých mobů</white>! Odměna připsána."));
-                k.playSound(k.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 0.8f);
+                k.playSound(k.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.3f, 0.8f);
             }
             if (next == null && n < t) next = t;
         }
