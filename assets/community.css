@@ -533,8 +533,6 @@
 
 /* ===== Vánoce ===== */
 .xmas-snow{position:fixed;inset:0;pointer-events:none;z-index:5;}
-.nav .brand.is-xmas{position:relative;}
-.xmas-hat{position:absolute;left:4px;top:-13px;width:36px;height:27px;transform:rotate(-14deg);pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));}
 .xmas .brand-name{background:linear-gradient(90deg,#fff,#fca5a5 45%,#fff 55%,#86efac);-webkit-background-clip:text;background-clip:text;color:transparent;}
 .hs-timer.xmas{border-color:rgba(239,68,68,.55) !important;background:radial-gradient(circle at 100% 0,rgba(34,197,94,.18),transparent 60%),radial-gradient(circle at 0 100%,rgba(239,68,68,.2),transparent 60%),var(--stone) !important;}
 .hs-timer.xmas .hs-left{color:#fca5a5;}
@@ -546,3 +544,25 @@
 .checkout-creator label small{color:var(--parchment-dim);font-weight:600;}
 .checkout-creator input{padding:10px 12px;border-radius:10px;border:1px solid var(--line, rgba(255,255,255,.12));background:rgba(0,0,0,.3);color:#fff;font:600 14px inherit;text-transform:uppercase;letter-spacing:.05em;outline:0;}
 .checkout-creator input:focus{border-color:rgba(192,132,252,.6);}
+
+/* --- Vánoce v2 --- */
+.nav .brand.is-xmas{position:relative;}
+.xmas-hat{position:absolute;pointer-events:none;z-index:3;display:block;}
+.xmas-hat-svg{width:100%;height:auto;display:block;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45));}
+.xmas-hat-brand{left:-4px;top:-14px;width:34px;transform:rotate(-16deg);animation:xmasHat 4s ease-in-out infinite;transform-origin:30% 90%;}
+.hero-emblem.is-xmas{position:relative;}
+.xmas-hat-hero{left:41%;top:-11%;width:25%;transform:rotate(-12deg);animation:xmasHat 5s ease-in-out infinite;transform-origin:30% 90%;}
+@keyframes xmasHat{0%,100%{rotate:0deg}50%{rotate:4deg}}
+.nav .nav-inner{position:relative;}
+.xmas-lights{position:absolute;left:34px;right:34px;bottom:-15px;height:20px;pointer-events:none;z-index:2;}
+.xmas-lights svg{width:100%;height:100%;display:block;overflow:visible;}
+.xl-b ellipse{fill:var(--c);animation:xmasTwinkle 2.4s ease-in-out infinite;animation-delay:var(--d);}
+@keyframes xmasTwinkle{0%,100%{opacity:1;filter:drop-shadow(0 0 4px var(--c)) drop-shadow(0 0 9px var(--c));}50%{opacity:.35;filter:none;}}
+.xmas-cap{position:absolute;left:22px;right:22px;top:-5px;height:9px;pointer-events:none;z-index:2;border-radius:10px 10px 6px 6px;
+  background:radial-gradient(ellipse 22px 7px at 8% 100%,#fff 60%,transparent 62%),radial-gradient(ellipse 30px 8px at 27% 100%,#fff 60%,transparent 62%),radial-gradient(ellipse 18px 6px at 46% 100%,#fff 60%,transparent 62%),radial-gradient(ellipse 34px 8px at 67% 100%,#fff 60%,transparent 62%),radial-gradient(ellipse 24px 7px at 88% 100%,#fff 60%,transparent 62%),linear-gradient(#fff,#e6eefa);
+  background-size:100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 4px;background-repeat:no-repeat;background-position:0 0,0 0,0 0,0 0,0 0,0 100%;opacity:.92;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25));
+  -webkit-mask:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);}
+.xmas-drift{position:absolute;left:0;right:0;bottom:0;height:120px;pointer-events:none;z-index:1;}
+.xmas-drift svg{width:100%;height:100%;display:block;}
+@media (max-width:720px){.xmas-lights{left:18px;right:18px}.xmas-hat-brand{width:28px;top:-11px}}
+@media (prefers-reduced-motion:reduce){.xl-b ellipse,.xmas-hat-brand,.xmas-hat-hero{animation:none}}

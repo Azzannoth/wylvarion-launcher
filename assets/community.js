@@ -1150,31 +1150,107 @@
     c.setAttribute('aria-hidden', 'true');
     document.body.appendChild(c);
     const ctx = c.getContext('2d');
-    let W, H, flakes;
-    const resize = () => { W = c.width = innerWidth; H = c.height = innerHeight; };
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    let W, H;
+    const resize = () => { W = innerWidth; H = innerHeight; c.width = W * dpr; c.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
     resize(); addEventListener('resize', resize);
-    const count = Math.min(110, Math.round(innerWidth / 14));
-    flakes = Array.from({ length: count }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 1 + Math.random() * 2.6, s: 0.4 + Math.random() * 1.1, w: Math.random() * Math.PI * 2 }));
-    (function frame() {
+    // tři vrstvy hloubky: daleko (malé, pomalé), střed, blízko (velké vločky s krystalem)
+    const mk = (layer) => {
+      const L = [[0.8, 1.6, 0.25, 0.55, 0.45], [1.6, 2.8, 0.55, 1.0, 0.75], [3.5, 6.5, 1.0, 1.7, 0.9]][layer];
+      return { layer, x: Math.random() * W, y: Math.random() * H, r: L[0] + Math.random() * (L[1] - L[0]), s: L[2] + Math.random() * (L[3] - L[2]), a: L[4] * (0.6 + Math.random() * 0.4), w: Math.random() * 6.28, ws: 0.006 + Math.random() * 0.014, rot: Math.random() * 6.28, rs: (Math.random() - 0.5) * 0.02 };
+    };
+    const base = Math.round(innerWidth / 11);
+    const flakes = [];
+    for (let i = 0; i < Math.min(90, base); i++) flakes.push(mk(0));
+    for (let i = 0; i < Math.min(60, base * 0.6); i++) flakes.push(mk(1));
+    for (let i = 0; i < Math.min(14, base * 0.12); i++) flakes.push(mk(2));
+    const crystal = (f) => {
+      ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot);
+      ctx.strokeStyle = `rgba(235,245,255,${f.a})`; ctx.lineWidth = Math.max(1, f.r / 4); ctx.lineCap = 'round';
+      for (let k = 0; k < 6; k++) {
+        ctx.rotate(Math.PI / 3);
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -f.r * 2);
+        ctx.moveTo(0, -f.r * 1.2); ctx.lineTo(f.r * 0.55, -f.r * 1.65);
+        ctx.moveTo(0, -f.r * 1.2); ctx.lineTo(-f.r * 0.55, -f.r * 1.65);
+        ctx.stroke();
+      }
+      ctx.restore();
+    };
+    let wind = 0, windT = 0, last = performance.now(), hidden = false;
+    document.addEventListener('visibilitychange', () => { hidden = document.hidden; if (!hidden) { last = performance.now(); requestAnimationFrame(frame); } });
+    function frame(now) {
+      if (hidden) return;
+      const dt = Math.min(3, (now - last) / 16.7); last = now;
+      windT += 0.0025 * dt; wind = Math.sin(windT) * 0.6 + Math.sin(windT * 2.7) * 0.25;
       ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = 'rgba(255,255,255,.85)';
       for (const f of flakes) {
-        f.y += f.s; f.w += 0.01; f.x += Math.sin(f.w) * 0.4;
-        if (f.y > H + 5) { f.y = -5; f.x = Math.random() * W; }
-        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+        f.y += f.s * dt; f.w += f.ws * dt; f.rot += f.rs * dt;
+        f.x += (Math.sin(f.w) * 0.5 + wind * (0.4 + f.layer * 0.5)) * dt;
+        if (f.y > H + 12) { f.y = -12; f.x = Math.random() * W; }
+        if (f.x > W + 12) f.x = -12; else if (f.x < -12) f.x = W + 12;
+        if (f.layer === 2) { crystal(f); continue; }
+        const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r * 1.8);
+        g.addColorStop(0, `rgba(255,255,255,${f.a})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(f.x, f.y, f.r * 1.8, 0, 6.283); ctx.fill();
       }
       requestAnimationFrame(frame);
-    })();
+    }
+    requestAnimationFrame(frame);
   }
+  const HAT = (id) => `<svg class="xmas-hat-svg" viewBox="0 0 100 80" aria-hidden="true">
+      <defs>
+        <linearGradient id="${id}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4d5e"/><stop offset=".55" stop-color="#d81f35"/><stop offset="1" stop-color="#8e0f1f"/></linearGradient>
+        <radialGradient id="${id}w" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#eef3fb"/><stop offset="1" stop-color="#c9d4e6"/></radialGradient>
+      </defs>
+      <path d="M10 62 C16 36 34 12 60 8 C74 6 86 14 90 30 C91 36 88 42 84 44 C80 32 72 24 62 26 C48 30 40 44 38 62 Z" fill="url(#${id}r)"/>
+      <path d="M60 8 C74 6 86 14 90 30 C91 36 88 42 84 44 C82 34 76 25 66 20 Z" fill="#000" opacity=".18"/>
+      <path d="M22 44 C30 30 42 20 56 15" stroke="#fff" stroke-opacity=".25" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M4 60 C4 54 9 52 14 53 C20 50 26 54 30 52 C36 50 42 54 46 53 C51 53 54 57 53 62 C54 68 49 71 44 69 C38 72 32 68 26 70 C20 72 14 68 10 70 C5 70 3 65 4 60 Z" fill="url(#${id}w)"/>
+      <circle cx="86" cy="47" r="9" fill="url(#${id}w)"/>
+      <circle cx="83" cy="44" r="2.5" fill="#fff"/>
+    </svg>`;
   function xmasLogo() {
     const brand = document.querySelector('.nav .brand');
-    if (!brand || brand.querySelector('.xmas-hat')) return;
-    brand.classList.add('is-xmas');
-    brand.insertAdjacentHTML('afterbegin', `<svg class="xmas-hat" viewBox="0 0 64 48" aria-hidden="true">
-      <path d="M6 38 C14 16 30 4 46 8 C52 10 56 16 58 24 L52 26 C48 18 42 16 36 18 C28 22 22 30 20 38 Z" fill="#d62b3a"/>
-      <path d="M46 8 C52 10 56 16 58 24 L52 26 C50 20 47 15 42 12 Z" fill="#a51d2b"/>
-      <rect x="2" y="34" width="24" height="9" rx="4.5" fill="#fff"/>
-      <circle cx="56" cy="27" r="6" fill="#fff"/></svg>`);
+    if (brand && !brand.querySelector('.xmas-hat')) {
+      brand.classList.add('is-xmas');
+      brand.querySelector('.xmas-hat-old')?.remove();
+      const pic = brand.querySelector('picture, img');
+      const w = document.createElement('span'); w.className = 'xmas-hat xmas-hat-brand'; w.innerHTML = HAT('hb');
+      (pic?.parentElement === brand ? brand : brand).insertBefore(w, brand.firstChild);
+    }
+    const em = document.querySelector('.hero-emblem');
+    if (em && !em.querySelector('.xmas-hat')) {
+      em.classList.add('is-xmas');
+      const w = document.createElement('span'); w.className = 'xmas-hat xmas-hat-hero'; w.innerHTML = HAT('hh');
+      em.appendChild(w);
+    }
+  }
+  function xmasLights() {
+    const inner = document.querySelector('.nav .nav-inner');
+    if (!inner || inner.querySelector('.xmas-lights')) return;
+    const n = 34, cols = ['#ff4d5e', '#ffd54a', '#36f397', '#5bc8ff', '#c084fc'];
+    let path = 'M0 2', bulbs = '';
+    for (let i = 0; i < n; i++) {
+      const x0 = (i / n) * 1000, x1 = ((i + 1) / n) * 1000, mid = (x0 + x1) / 2;
+      path += ` Q${mid.toFixed(1)} 14 ${x1.toFixed(1)} 2`;
+      bulbs += `<g class="xl-b" style="--c:${cols[i % cols.length]};--d:${(i % 5) * 0.37 + (i % 3) * 0.21}s"><rect x="${(mid - 2).toFixed(1)}" y="7" width="4" height="3" rx="1" fill="#3b3f4a"/><ellipse cx="${mid.toFixed(1)}" cy="14.5" rx="3.6" ry="5.2"/></g>`;
+    }
+    const el = document.createElement('div'); el.className = 'xmas-lights'; el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = `<svg viewBox="0 0 1000 22" preserveAspectRatio="none"><path d="${path}" fill="none" stroke="#2a2e38" stroke-width="1.4"/>${bulbs}</svg>`;
+    inner.appendChild(el);
+    const cap = document.createElement('div'); cap.className = 'xmas-cap'; cap.setAttribute('aria-hidden', 'true');
+    inner.appendChild(cap);
+  }
+  function xmasDrift() {
+    const hero = document.querySelector('.hero');
+    if (!hero || hero.querySelector('.xmas-drift')) return;
+    const d = document.createElement('div'); d.className = 'xmas-drift'; d.setAttribute('aria-hidden', 'true');
+    d.innerHTML = `<svg viewBox="0 0 1600 120" preserveAspectRatio="none">
+      <defs><linearGradient id="xdg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f8ff"/><stop offset="1" stop-color="#b9c6dc"/></linearGradient></defs>
+      <path d="M0 70 C120 40 220 80 360 58 C500 36 600 78 760 60 C900 44 1000 30 1150 56 C1290 80 1420 44 1600 62 L1600 120 L0 120 Z" fill="url(#xdg)" opacity=".16"/>
+      <path d="M0 92 C160 70 260 100 420 84 C580 68 700 102 880 86 C1040 72 1160 96 1320 82 C1440 72 1520 86 1600 80 L1600 120 L0 120 Z" fill="url(#xdg)" opacity=".28"/>
+    </svg>`;
+    hero.appendChild(d);
   }
   function xmasCountdown() {
     const timers = document.querySelector('#hsStart .hs-timers');
@@ -1212,7 +1288,7 @@
     watchInfluencer();
     liveLoad();
     setInterval(liveLoad, 120000);
-    if (xmasOn()) { document.documentElement.classList.add('xmas'); snow(); xmasLogo(); xmasCountdown(); }
+    if (xmasOn()) { document.documentElement.classList.add('xmas'); snow(); xmasLogo(); xmasLights(); xmasDrift(); xmasCountdown(); }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
