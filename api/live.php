@@ -49,9 +49,9 @@ function lv_check(array $ch): ?array {
     }
     return null;
 }
-/** Streamuje Wylvarion? (název streamu obsahuje Wylvarion, nebo hraje Minecraft) */
+/** Streamuje Wylvarion? Musí hrát Minecraft A mít Wylvarion v názvu streamu (jinak se neoznamuje ani nepočítá). */
 function lv_is_wyl(array $s): bool {
-    return stripos($s['title'], 'wylvarion') !== false || stripos($s['game'], 'minecraft') !== false;
+    return stripos($s['game'], 'minecraft') !== false && stripos($s['title'], 'wylvarion') !== false;
 }
 
 if (isset($_GET['probe'])) {   // diagnostika: syrová odpověď decapi pro jeden kanál
