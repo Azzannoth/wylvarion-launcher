@@ -1,0 +1,3 @@
+# WylMarket – aukce a burza z RealmCore na web
+interval-seconds: 120
+database: plugins/RealmCore/data.db
