@@ -1949,4 +1949,7 @@
   add('patpat', 'heart', 'PatPat', 'Hlaď hráče a mazlíčky – měsíční žebříček, TOP 3 odměny a serverový cíl.', ['Komunita'], `
     <p>Každé <strong>pohlazení</strong> (PatPat) se počítá. Statistiky uvidíš příkazem <code>/patpat</code>, žebříček <code>/patpat top</code>.</p>
     <ul><li><strong>TOP 3</strong> hráči měsíce dostanou peníze, Vote klíče a gemy.</li><li>Když server dohromady splní <strong>měsíční cíl</strong>, dostanou odměnu všichni.</li></ul>`);
+  // mřížka wiki se vykreslí dřív než tyto doplňky – překreslit
+  const redraw = () => { try { if (typeof renderWikiGrid === 'function') renderWikiGrid(); } catch (e) { /* nic */ } };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(redraw, 50)); else setTimeout(redraw, 50);
 })();
