@@ -1,0 +1,17 @@
+name: WylPass
+version: '1.0.0'
+main: cz.wylvarion.pass.WylPass
+api-version: '1.21'
+author: Wylvarion
+description: Wylvarion Pass – sezónní pass s levely, denními a týdenními výzvami a free/premium odměnami
+softdepend: [PlaceholderAPI, WylWeb]
+commands:
+  pass:
+    description: Wylvarion Pass
+    usage: /pass [top|premium <hráč>|xp <hráč> <počet>|reload]
+    aliases: [wylpass, battlepass, bp]
+permissions:
+  wylpass.admin:
+    default: op
+  wylpass.premium:
+    default: false

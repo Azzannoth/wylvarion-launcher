@@ -1,0 +1,571 @@
+package cz.wylvarion.pass;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import org.bukkit.*;
+import org.bukkit.block.Block;
+import org.bukkit.block.data.Ageable;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.*;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.enchantment.EnchantItemEvent;
+import org.bukkit.event.entity.EntityBreedEvent;
+import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.inventory.FurnaceExtractEvent;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.player.PlayerFishEvent;
+import org.bukkit.event.player.PlayerItemConsumeEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemFlag;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.File;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.*;
+import java.time.temporal.IsoFields;
+import java.util.*;
+
+public final class WylPass extends JavaPlugin implements Listener {
+    static final ZoneId PRAGUE = ZoneId.of("Europe/Prague");
+    static final MiniMessage MM = MiniMessage.miniMessage();
+
+    // ---------- výzvy ----------
+    record Challenge(String id, String type, int amount, String name, Material icon, boolean weekly) {}
+
+    // ---------- data hráče ----------
+    static final class PData {
+        String name = "";
+        int xp;
+        Set<Integer> free = new HashSet<>(), prem = new HashSet<>();
+        String dKey = "", wKey = "";
+        Map<String, Integer> d = new HashMap<>(), w = new HashMap<>();
+        Set<String> dDone = new HashSet<>(), wDone = new HashSet<>();
+        String ptKey = ""; int ptXp; int ptAcc; // denní limit XP za čas
+    }
+
+    private YamlConfiguration data;
+    private File dataFile;
+    private final Map<UUID, PData> players = new HashMap<>();
+    private final Map<String, Challenge> dailyPool = new LinkedHashMap<>(), weeklyPool = new LinkedHashMap<>();
+    private List<Challenge> daily = List.of(), weekly = List.of();
+    private String curDay = "", curWeek = "";
+    private final LinkedHashSet<Long> placed = new LinkedHashSet<>();
+    private boolean dirty;
+    private HttpClient http;
+    private String webUrl, webSecret;
+
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
+        dataFile = new File(getDataFolder(), "data.yml");
+        data = YamlConfiguration.loadConfiguration(dataFile);
+        loadPools();
+        loadWeb();
+        http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+        Bukkit.getPluginManager().registerEvents(this, this);
+        rotate();
+        Bukkit.getScheduler().runTaskTimer(this, this::minuteTick, 1200L, 1200L);
+        Bukkit.getScheduler().runTaskTimer(this, () -> { if (dirty) { saveAll(); } }, 600L, 600L);
+        Bukkit.getScheduler().runTaskTimer(this, this::pushWeb, 400L, 20L * 300);
+        if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {
+            try { new Papi(this).register(); } catch (Throwable t) { getLogger().warning("PAPI: " + t.getMessage()); }
+        }
+        getLogger().info("Wylvarion Pass zapnut – sezóna " + seasonName());
+    }
+
+    @Override
+    public void onDisable() { saveAll(); }
+
+    // ---------- konfigurace ----------
+    private void loadPools() {
+        dailyPool.clear(); weeklyPool.clear();
+        for (String kind : List.of("daily", "weekly")) {
+            ConfigurationSection s = getConfig().getConfigurationSection(kind);
+            if (s == null) continue;
+            for (String id : s.getKeys(false)) {
+                ConfigurationSection c = s.getConfigurationSection(id);
+                if (c == null) continue;
+                Material m = Material.matchMaterial(c.getString("icon", "PAPER"));
+                Challenge ch = new Challenge(id, c.getString("type", "PLAYTIME").toUpperCase(Locale.ROOT), Math.max(1, c.getInt("amount", 1)),
+                        c.getString("name", id), m != null ? m : Material.PAPER, kind.equals("weekly"));
+                (kind.equals("weekly") ? weeklyPool : dailyPool).put(id, ch);
+            }
+        }
+    }
+
+    private void loadWeb() {
+        File f = new File(getDataFolder().getParentFile(), "WylWeb/config.yml");
+        if (!f.exists()) return;
+        YamlConfiguration y = YamlConfiguration.loadConfiguration(f);
+        webUrl = y.getString("url", "https://wylvarion.cz/api/mc-sync.php");
+        webSecret = y.getString("secret", "");
+        if (webSecret == null || webSecret.length() < 24) webUrl = null;
+    }
+
+    String seasonId() { return getConfig().getString("season.id", "s1"); }
+    String seasonName() { return getConfig().getString("season.name", "Sezóna"); }
+    int maxLevel() { return getConfig().getInt("season.max-level", 50); }
+    int xpPerLevel() { return Math.max(1, getConfig().getInt("season.xp-per-level", 1500)); }
+    LocalDate seasonEnd() { try { return LocalDate.parse(getConfig().getString("season.end", "2099-01-01")); } catch (Exception e) { return LocalDate.of(2099, 1, 1); } }
+    LocalDate seasonStart() { try { return LocalDate.parse(getConfig().getString("season.start", "2000-01-01")); } catch (Exception e) { return LocalDate.of(2000, 1, 1); } }
+    boolean seasonActive() { LocalDate t = LocalDate.now(PRAGUE); return !t.isBefore(seasonStart()) && !t.isAfter(seasonEnd()); }
+    boolean premium(Player p) { return p.hasPermission(getConfig().getString("season.premium-permission", "wylpass.premium")); }
+
+    int level(PData d) { return Math.min(maxLevel(), d.xp / xpPerLevel()); }
+
+    // ---------- rotace denních/týdenních výzev (stejné pro všechny) ----------
+    private static String dayKey() { return LocalDate.now(PRAGUE).toString(); }
+    private static String weekKey() { LocalDate t = LocalDate.now(PRAGUE); return t.get(IsoFields.WEEK_BASED_YEAR) + "-W" + t.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR); }
+
+    private List<Challenge> pick(Map<String, Challenge> pool, int n, String seed) {
+        List<Challenge> l = new ArrayList<>(pool.values());
+        Collections.shuffle(l, new Random((seasonId() + seed).hashCode() * 31L + 7));
+        return l.subList(0, Math.min(n, l.size()));
+    }
+
+    private void rotate() {
+        String dk = dayKey(), wk = weekKey();
+        if (!dk.equals(curDay)) { curDay = dk; daily = pick(dailyPool, getConfig().getInt("season.daily-count", 3), "d" + dk); }
+        if (!wk.equals(curWeek)) { curWeek = wk; weekly = pick(weeklyPool, getConfig().getInt("season.weekly-count", 5), "w" + wk); }
+    }
+
+    // ---------- data ----------
+    PData pd(OfflinePlayer p) {
+        PData d = players.get(p.getUniqueId());
+        if (d == null) {
+            d = new PData();
+            String b = "s." + seasonId() + "." + p.getUniqueId() + ".";
+            d.name = data.getString(b + "name", p.getName() != null ? p.getName() : "?");
+            d.xp = data.getInt(b + "xp");
+            d.free.addAll(data.getIntegerList(b + "free"));
+            d.prem.addAll(data.getIntegerList(b + "prem"));
+            d.dKey = data.getString(b + "dKey", ""); d.wKey = data.getString(b + "wKey", "");
+            ConfigurationSection ds = data.getConfigurationSection(b + "d"); if (ds != null) for (String k : ds.getKeys(false)) d.d.put(k, ds.getInt(k));
+            ConfigurationSection ws = data.getConfigurationSection(b + "w"); if (ws != null) for (String k : ws.getKeys(false)) d.w.put(k, ws.getInt(k));
+            d.dDone.addAll(data.getStringList(b + "dDone")); d.wDone.addAll(data.getStringList(b + "wDone"));
+            d.ptKey = data.getString(b + "ptKey", ""); d.ptXp = data.getInt(b + "ptXp");
+            players.put(p.getUniqueId(), d);
+        }
+        if (p.getName() != null) d.name = p.getName();
+        if (!d.dKey.equals(curDay)) { d.dKey = curDay; d.d.clear(); d.dDone.clear(); }
+        if (!d.wKey.equals(curWeek)) { d.wKey = curWeek; d.w.clear(); d.wDone.clear(); }
+        return d;
+    }
+
+    private void saveAll() {
+        for (Map.Entry<UUID, PData> e : players.entrySet()) {
+            PData d = e.getValue();
+            String b = "s." + seasonId() + "." + e.getKey() + ".";
+            data.set(b + "name", d.name); data.set(b + "xp", d.xp);
+            data.set(b + "free", new ArrayList<>(d.free)); data.set(b + "prem", new ArrayList<>(d.prem));
+            data.set(b + "dKey", d.dKey); data.set(b + "wKey", d.wKey);
+            data.set(b + "d", null); for (Map.Entry<String, Integer> x : d.d.entrySet()) data.set(b + "d." + x.getKey(), x.getValue());
+            data.set(b + "w", null); for (Map.Entry<String, Integer> x : d.w.entrySet()) data.set(b + "w." + x.getKey(), x.getValue());
+            data.set(b + "dDone", new ArrayList<>(d.dDone)); data.set(b + "wDone", new ArrayList<>(d.wDone));
+            data.set(b + "ptKey", d.ptKey); data.set(b + "ptXp", d.ptXp);
+        }
+        try { data.save(dataFile); dirty = false; } catch (Exception ex) { getLogger().warning("data.yml: " + ex.getMessage()); }
+    }
+
+    // ---------- XP a postup ----------
+    void addXp(Player p, PData d, int amount, String why) {
+        if (amount <= 0 || !seasonActive()) return;
+        int before = level(d);
+        d.xp = Math.min(d.xp + amount, maxLevel() * xpPerLevel());
+        dirty = true;
+        int after = level(d);
+        if (after > before) {
+            p.sendMessage(MM.deserialize(getConfig().getString("prefix", "") + "<#ffd54a><b>Úroveň " + after + "!</b> <white>Vyzvedni si odměnu v <#5BC8FF>/pass</#5BC8FF>."));
+            p.showTitle(net.kyori.adventure.title.Title.title(MM.deserialize("<gradient:#5BC8FF:#c084fc><b>PASS ÚROVEŇ " + after + "</b>"), MM.deserialize("<gray>Odměna čeká v /pass")));
+            p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1.3f);
+        } else if (why != null) {
+            p.sendActionBar(MM.deserialize("<#5BC8FF>+" + amount + " Pass XP <gray>– " + why));
+        }
+    }
+
+    void progress(Player p, String type, String sub, int amount) {
+        if (amount <= 0 || !seasonActive() || p.getGameMode() == GameMode.CREATIVE || p.getGameMode() == GameMode.SPECTATOR) return;
+        rotate();
+        PData d = pd(p);
+        step(p, d, daily, d.d, d.dDone, type, sub, amount, getConfig().getInt("season.daily-xp", 200));
+        step(p, d, weekly, d.w, d.wDone, type, sub, amount, getConfig().getInt("season.weekly-xp", 800));
+    }
+
+    private void step(Player p, PData d, List<Challenge> list, Map<String, Integer> prog, Set<String> done, String type, String sub, int amount, int xp) {
+        for (Challenge c : list) {
+            if (done.contains(c.id())) continue;
+            boolean match = c.type().equals(type) || (sub != null && c.type().equals(type + ":" + sub));
+            if (!match) continue;
+            int v = Math.min(c.amount(), prog.getOrDefault(c.id(), 0) + amount);
+            prog.put(c.id(), v);
+            dirty = true;
+            if (v >= c.amount()) {
+                done.add(c.id());
+                p.sendMessage(MM.deserialize(getConfig().getString("prefix", "") + "<#36f397>✔ " + (c.weekly() ? "Týdenní" : "Denní") + " výzva splněna: <white>" + c.name() + " <#5BC8FF>+" + xp + " XP"));
+                p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1.4f);
+                addXp(p, d, xp, null);
+            } else if (v % Math.max(1, c.amount() / 10) == 0 || v == 1) {
+                p.sendActionBar(MM.deserialize("<#5BC8FF>" + c.name() + " <gray>" + v + "/" + c.amount()));
+            }
+        }
+    }
+
+    private void minuteTick() {
+        rotate();
+        if (!seasonActive()) return;
+        int per = getConfig().getInt("season.playtime-xp-per-minute", 1), cap = getConfig().getInt("season.playtime-xp-daily-cap", 120);
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            if (isAfk(p)) continue;
+            PData d = pd(p);
+            if (!d.ptKey.equals(curDay)) { d.ptKey = curDay; d.ptXp = 0; }
+            if (d.ptXp < cap && per > 0) { int g = Math.min(per, cap - d.ptXp); d.ptXp += g; addXp(p, d, g, null); }
+            progress(p, "PLAYTIME", null, 1);
+        }
+    }
+
+    private final Map<UUID, Location> lastLoc = new HashMap<>();
+    private final Map<UUID, Integer> idle = new HashMap<>();
+    private boolean isAfk(Player p) {
+        Location l = p.getLocation(), o = lastLoc.put(p.getUniqueId(), l.clone());
+        boolean same = o != null && o.getWorld() == l.getWorld() && o.distanceSquared(l) < 1 && Math.abs(o.getYaw() - l.getYaw()) < 1;
+        int n = same ? idle.merge(p.getUniqueId(), 1, Integer::sum) : 0;
+        if (!same) idle.put(p.getUniqueId(), 0);
+        return n >= 3 || p.getWorld().getName().toLowerCase(Locale.ROOT).contains("afk");
+    }
+
+    // ---------- události ----------
+    private static long key(Block b) { return ((long) b.getX() & 0x3FFFFFF) << 38 | ((long) b.getZ() & 0x3FFFFFF) << 12 | (b.getY() & 0xFFF) ^ (long) b.getWorld().getName().hashCode() << 60; }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onPlace(BlockPlaceEvent e) {
+        placed.add(key(e.getBlockPlaced()));
+        if (placed.size() > 50000) { Iterator<Long> it = placed.iterator(); for (int i = 0; i < 10000 && it.hasNext(); i++) { it.next(); it.remove(); } }
+        progress(e.getPlayer(), "PLACE", null, 1);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBreak(BlockBreakEvent e) {
+        Block b = e.getBlock();
+        if (placed.remove(key(b))) return;
+        Material m = b.getType();
+        Player p = e.getPlayer();
+        if (Tag.LOGS.isTagged(m)) progress(p, "BREAK_LOG", null, 1);
+        else if (m.name().endsWith("_ORE") || m == Material.ANCIENT_DEBRIS) progress(p, "BREAK_ORE", null, 1);
+        else if (b.getBlockData() instanceof Ageable a && a.getAge() >= a.getMaximumAge() && (Tag.CROPS.isTagged(m) || m == Material.NETHER_WART || m == Material.COCOA))
+            progress(p, "HARVEST", null, 1);
+        else if (m == Material.PUMPKIN || m == Material.MELON || m == Material.SUGAR_CANE) progress(p, "HARVEST", null, 1);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onKill(EntityDeathEvent e) {
+        Player k = e.getEntity().getKiller();
+        if (k == null || e.getEntity() instanceof Player) return;
+        if (e.getEntity() instanceof Enemy) progress(k, "KILL_HOSTILE", null, 1);
+        progress(k, "KILL", e.getEntity().getType().name(), 1);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onFish(PlayerFishEvent e) {
+        if (e.getState() == PlayerFishEvent.State.CAUGHT_FISH && e.getCaught() instanceof Item) progress(e.getPlayer(), "FISH", null, 1);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onSmelt(FurnaceExtractEvent e) { progress(e.getPlayer(), "SMELT", null, e.getItemAmount()); }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBreed(EntityBreedEvent e) { if (e.getBreeder() instanceof Player p) progress(p, "BREED", null, 1); }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTrade(InventoryClickEvent e) {
+        if (e.getInventory().getType() == org.bukkit.event.inventory.InventoryType.MERCHANT && e.getSlotType() == org.bukkit.event.inventory.InventoryType.SlotType.RESULT
+                && e.getCurrentItem() != null && e.getCurrentItem().getType() != Material.AIR && e.getWhoClicked() instanceof Player p)
+            progress(p, "TRADE", null, 1);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onEat(PlayerItemConsumeEvent e) { if (e.getItem().getType().isEdible()) progress(e.getPlayer(), "EAT", null, 1); }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onEnchant(EnchantItemEvent e) { progress(e.getEnchanter(), "ENCHANT", null, 1); }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent e) { lastLoc.remove(e.getPlayer().getUniqueId()); idle.remove(e.getPlayer().getUniqueId()); }
+
+    // ---------- GUI ----------
+    static final class Gui implements InventoryHolder {
+        final int page; Inventory inv;
+        Gui(int page) { this.page = page; }
+        @Override public Inventory getInventory() { return inv; }
+    }
+
+    private ItemStack item(Material m, String name, List<String> lore, boolean glow, int amount) {
+        ItemStack it = new ItemStack(m, Math.max(1, Math.min(64, amount)));
+        ItemMeta meta = it.getItemMeta();
+        meta.displayName(MM.deserialize(name).decoration(TextDecoration.ITALIC, false));
+        List<Component> l = new ArrayList<>();
+        for (String s : lore) l.add(MM.deserialize(s).decoration(TextDecoration.ITALIC, false));
+        meta.lore(l);
+        meta.addItemFlags(ItemFlag.values());
+        if (glow) meta.setEnchantmentGlintOverride(true);
+        it.setItemMeta(meta);
+        return it;
+    }
+
+    private String bar(int v, int max) {
+        int n = 20, f = max <= 0 ? 0 : (int) Math.round((double) v / max * n);
+        return "<#5BC8FF>" + "|".repeat(Math.max(0, f)) + "<dark_gray>" + "|".repeat(Math.max(0, n - f));
+    }
+
+    void open(Player p, int page) {
+        rotate();
+        PData d = pd(p);
+        int lvl = level(d), pages = (maxLevel() + 8) / 9;
+        if (page < 0) page = Math.min(pages - 1, Math.max(0, lvl == maxLevel() ? lvl / 9 - 1 : lvl / 9));
+        page = Math.max(0, Math.min(pages - 1, page));
+        Gui g = new Gui(page);
+        Inventory inv = Bukkit.createInventory(g, 54, MM.deserialize("<dark_gray>Wylvarion Pass · " + seasonName()));
+        g.inv = inv;
+        ItemStack glass = item(Material.BLACK_STAINED_GLASS_PANE, " ", List.of(), false, 1);
+        for (int i = 0; i < 54; i++) inv.setItem(i, glass);
+
+        boolean prem = premium(p);
+        int inLvl = lvl >= maxLevel() ? xpPerLevel() : d.xp % xpPerLevel();
+        long daysLeft = Math.max(0, Duration.between(LocalDate.now(PRAGUE).atStartOfDay(), seasonEnd().plusDays(1).atStartOfDay()).toDays());
+        inv.setItem(4, item(Material.NETHER_STAR, "<gradient:#5BC8FF:#c084fc><b>Wylvarion Pass</b></gradient> <gray>– " + seasonName(), List.of(
+                "<gray>Úroveň: <white><b>" + lvl + "</b><gray> / " + maxLevel(),
+                bar(inGeneral(lvl, inLvl), xpPerLevel()) + " <gray>" + inLvl + "/" + xpPerLevel() + " XP",
+                "",
+                "<gray>Pass: " + (prem ? "<#ffd54a><b>PREMIUM ✔</b>" : "<white>Free <dark_gray>(" + getConfig().getString("season.premium-text", "") + ")"),
+                "<gray>Sezóna končí za <white>" + daysLeft + " dní",
+                "",
+                "<dark_gray>XP získáš za výzvy a za čas strávený hraním."), true, 1));
+        inv.setItem(0, item(Material.EXPERIENCE_BOTTLE, "<#5BC8FF>Jak získat XP", List.of(
+                "<gray>• Denní výzva: <white>+" + getConfig().getInt("season.daily-xp", 200) + " XP",
+                "<gray>• Týdenní výzva: <white>+" + getConfig().getInt("season.weekly-xp", 800) + " XP",
+                "<gray>• Hraní: <white>" + getConfig().getInt("season.playtime-xp-per-minute", 1) + " XP/min <dark_gray>(max " + getConfig().getInt("season.playtime-xp-daily-cap", 120) + " denně)"), false, 1));
+        inv.setItem(8, item(Material.GOLDEN_HELMET, "<#ffd54a>Žebříček passu", List.of("<gray>Klikni pro TOP 10 hráčů"), false, 1));
+
+        // denní
+        Duration toMidnight = Duration.between(ZonedDateTime.now(PRAGUE), LocalDate.now(PRAGUE).plusDays(1).atStartOfDay(PRAGUE));
+        inv.setItem(9, item(Material.SUNFLOWER, "<#ffd54a><b>Denní výzvy</b>", List.of("<gray>Nové za <white>" + toMidnight.toHours() + " h " + toMidnight.toMinutesPart() + " min"), false, 1));
+        int s = 10;
+        for (Challenge c : daily) inv.setItem(s++, chItem(c, d.d.getOrDefault(c.id(), 0), d.dDone.contains(c.id()), getConfig().getInt("season.daily-xp", 200)));
+        // týdenní
+        LocalDate nextMon = LocalDate.now(PRAGUE).with(java.time.temporal.TemporalAdjusters.next(DayOfWeek.MONDAY));
+        Duration toWeek = Duration.between(ZonedDateTime.now(PRAGUE), nextMon.atStartOfDay(PRAGUE));
+        inv.setItem(18, item(Material.CLOCK, "<#c084fc><b>Týdenní výzvy</b>", List.of("<gray>Nové za <white>" + toWeek.toDays() + " d " + toWeek.toHoursPart() + " h"), false, 1));
+        s = 19;
+        for (Challenge c : weekly) inv.setItem(s++, chItem(c, d.w.getOrDefault(c.id(), 0), d.wDone.contains(c.id()), getConfig().getInt("season.weekly-xp", 800)));
+
+        // úrovně
+        for (int i = 0; i < 9; i++) {
+            int L = page * 9 + i + 1;
+            if (L > maxLevel()) break;
+            inv.setItem(27 + i, rewardItem(L, false, lvl, d.free.contains(L), true));
+            inv.setItem(36 + i, rewardItem(L, true, lvl, d.prem.contains(L), prem));
+        }
+        inv.setItem(45, page > 0 ? item(Material.ARROW, "<white>← Předchozí", List.of("<gray>Úrovně " + ((page - 1) * 9 + 1) + "–" + (page * 9)), false, 1) : glass);
+        inv.setItem(53, page < pages - 1 ? item(Material.ARROW, "<white>Další →", List.of("<gray>Úrovně " + ((page + 1) * 9 + 1) + "–" + Math.min(maxLevel(), (page + 2) * 9)), false, 1) : glass);
+        inv.setItem(48, item(Material.LIME_DYE, "<#36f397>Vyzvednout vše", List.of("<gray>Vyzvedne všechny dostupné odměny"), false, 1));
+        inv.setItem(49, item(Material.BARRIER, "<red>Zavřít", List.of(), false, 1));
+        inv.setItem(50, item(prem ? Material.GOLD_BLOCK : Material.GOLD_NUGGET, prem ? "<#ffd54a><b>Máš PREMIUM ✔</b>" : "<#ffd54a><b>Premium pass</b>",
+                prem ? List.of("<gray>Odemčené všechny premium odměny") : List.of("<gray>Odemkne horní řadu odměn: víc peněz,", "<gray>gemy, Master klíče, Glacial VIP", "<gray>a exkluzivní odznak ❄ na úrovni 50.", "", "<white>" + getConfig().getString("season.premium-text", "")), prem, 1));
+        p.openInventory(inv);
+    }
+
+    private static int inGeneral(int lvl, int inLvl) { return inLvl; }
+
+    private ItemStack chItem(Challenge c, int v, boolean done, int xp) {
+        List<String> lore = new ArrayList<>();
+        lore.add(bar(v, c.amount()) + " <gray>" + v + "/" + c.amount());
+        lore.add("");
+        lore.add("<gray>Odměna: <#5BC8FF>+" + xp + " Pass XP");
+        if (done) lore.add("<#36f397><b>✔ SPLNĚNO</b>");
+        return item(done ? Material.LIME_STAINED_GLASS_PANE : c.icon(), (done ? "<#36f397>✔ " : "<white>") + c.name(), lore, false, 1);
+    }
+
+    private ItemStack rewardItem(int L, boolean premRow, int lvl, boolean claimed, boolean unlocked) {
+        ConfigurationSection r = getConfig().getConfigurationSection("levels." + L + "." + (premRow ? "premium" : "free"));
+        if (r == null) return item(Material.GRAY_STAINED_GLASS_PANE, "<gray>Úroveň " + L, List.of(), false, L);
+        Material icon = Material.matchMaterial(r.getString("icon", "CHEST"));
+        if (icon == null) icon = Material.CHEST;
+        boolean reached = lvl >= L;
+        String state;
+        Material show = icon;
+        boolean glow = false;
+        if (claimed) { state = "<#36f397>✔ Vyzvednuto"; show = premRow ? Material.YELLOW_STAINED_GLASS_PANE : Material.LIME_STAINED_GLASS_PANE; }
+        else if (!unlocked) state = "<#ffd54a>🔒 Jen pro Premium";
+        else if (reached) { state = "<#36f397><b>▶ KLIKNI A VYZVEDNI</b>"; glow = true; }
+        else state = "<gray>Odemkne se na úrovni " + L;
+        String head = (premRow ? "<#ffd54a><b>PREMIUM</b> " : "<#5BC8FF><b>FREE</b> ") + "<white>· úroveň " + L;
+        return item(show, head, List.of("<gray>" + r.getString("text", ""), "", state), glow, L);
+    }
+
+    private boolean claim(Player p, PData d, int L, boolean premRow) {
+        if (L < 1 || L > maxLevel() || level(d) < L) return false;
+        if (premRow && !premium(p)) return false;
+        Set<Integer> set = premRow ? d.prem : d.free;
+        if (set.contains(L)) return false;
+        ConfigurationSection r = getConfig().getConfigurationSection("levels." + L + "." + (premRow ? "premium" : "free"));
+        if (r == null) return false;
+        set.add(L);
+        dirty = true;
+        saveAll();
+        for (String c : r.getStringList("commands")) {
+            try { Bukkit.dispatchCommand(Bukkit.getConsoleSender(), c.replace("%player%", p.getName())); }
+            catch (Exception ex) { getLogger().warning("Odměna selhala: " + c); }
+        }
+        p.sendMessage(MM.deserialize(getConfig().getString("prefix", "") + "<white>Vyzvednuto " + (premRow ? "<#ffd54a>PREMIUM" : "<#5BC8FF>FREE") + " <white>úroveň " + L + ": <gray>" + r.getString("text", "")));
+        return true;
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onGuiClick(InventoryClickEvent e) {
+        if (!(e.getInventory().getHolder() instanceof Gui g)) return;
+        e.setCancelled(true);
+        if (!(e.getWhoClicked() instanceof Player p) || e.getClickedInventory() != e.getInventory()) return;
+        int slot = e.getRawSlot();
+        PData d = pd(p);
+        if (slot == 45) { open(p, g.page - 1); return; }
+        if (slot == 53) { open(p, g.page + 1); return; }
+        if (slot == 49) { p.closeInventory(); return; }
+        if (slot == 8) { p.closeInventory(); top(p); return; }
+        if (slot == 48) {
+            int n = 0;
+            for (int L = 1; L <= level(d); L++) { if (claim(p, d, L, false)) n++; if (premium(p) && claim(p, d, L, true)) n++; }
+            p.playSound(p.getLocation(), n > 0 ? Sound.ENTITY_PLAYER_LEVELUP : Sound.BLOCK_NOTE_BLOCK_BASS, 0.8f, 1.2f);
+            if (n == 0) p.sendMessage(MM.deserialize(getConfig().getString("prefix", "") + "<gray>Teď nemáš co vyzvednout."));
+            open(p, g.page);
+            return;
+        }
+        if (slot >= 27 && slot <= 44) {
+            boolean premRow = slot >= 36;
+            int L = g.page * 9 + (slot - (premRow ? 36 : 27)) + 1;
+            if (claim(p, d, L, premRow)) p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.2f);
+            else p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.6f, 0.8f);
+            open(p, g.page);
+        }
+    }
+
+    @EventHandler
+    public void onGuiDrag(InventoryDragEvent e) { if (e.getInventory().getHolder() instanceof Gui) e.setCancelled(true); }
+
+    // ---------- žebříček ----------
+    List<Map.Entry<String, Integer>> ranking() {
+        Map<String, Integer> m = new HashMap<>();
+        ConfigurationSection s = data.getConfigurationSection("s." + seasonId());
+        if (s != null) for (String u : s.getKeys(false)) m.put(s.getString(u + ".name", "?"), s.getInt(u + ".xp"));
+        for (PData d : players.values()) m.put(d.name, d.xp);
+        List<Map.Entry<String, Integer>> l = new ArrayList<>(m.entrySet());
+        l.sort((a, b) -> Integer.compare(b.getValue(), a.getValue()));
+        return l;
+    }
+
+    private void top(CommandSender s) {
+        saveAll();
+        List<Map.Entry<String, Integer>> l = ranking();
+        s.sendMessage(MM.deserialize(getConfig().getString("prefix", "") + "<#ffd54a><b>TOP 10</b> <gray>– " + seasonName()));
+        for (int i = 0; i < Math.min(10, l.size()); i++)
+            s.sendMessage(MM.deserialize("<gray> " + (i + 1) + ". <white>" + l.get(i).getKey() + " <dark_gray>– <#5BC8FF>úroveň " + Math.min(maxLevel(), l.get(i).getValue() / xpPerLevel()) + " <dark_gray>(" + l.get(i).getValue() + " XP)"));
+    }
+
+    // ---------- web ----------
+    private void pushWeb() {
+        if (webUrl == null) return;
+        rotate();
+        saveAll();
+        JsonObject o = new JsonObject();
+        o.addProperty("season", seasonName());
+        o.addProperty("id", seasonId());
+        o.addProperty("end", seasonEnd().toString());
+        o.addProperty("maxLevel", maxLevel());
+        o.addProperty("xpPerLevel", xpPerLevel());
+        JsonArray top = new JsonArray();
+        List<Map.Entry<String, Integer>> l = ranking();
+        for (int i = 0; i < Math.min(50, l.size()); i++) {
+            JsonObject j = new JsonObject();
+            j.addProperty("n", l.get(i).getKey()); j.addProperty("xp", l.get(i).getValue());
+            top.add(j);
+        }
+        o.add("top", top);
+        JsonArray dl = new JsonArray(); for (Challenge c : daily) { JsonObject j = new JsonObject(); j.addProperty("name", c.name()); j.addProperty("icon", c.icon().name().toLowerCase(Locale.ROOT)); dl.add(j); }
+        JsonArray wl = new JsonArray(); for (Challenge c : weekly) { JsonObject j = new JsonObject(); j.addProperty("name", c.name()); j.addProperty("icon", c.icon().name().toLowerCase(Locale.ROOT)); wl.add(j); }
+        o.add("daily", dl); o.add("weekly", wl);
+        JsonArray lv = new JsonArray();
+        for (int L = 1; L <= maxLevel(); L++) {
+            JsonObject j = new JsonObject();
+            j.addProperty("l", L);
+            j.addProperty("free", getConfig().getString("levels." + L + ".free.text", ""));
+            j.addProperty("prem", getConfig().getString("levels." + L + ".premium.text", ""));
+            lv.add(j);
+        }
+        o.add("levels", lv);
+        String json = new Gson().toJson(o);
+        Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
+            try {
+                HttpRequest req = HttpRequest.newBuilder(URI.create(webUrl + "?action=pass")).timeout(Duration.ofSeconds(20))
+                        .header("Content-Type", "application/json").header("X-Wyl-Secret", webSecret).header("User-Agent", "WylPass/1.0")
+                        .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8)).build();
+                http.send(req, HttpResponse.BodyHandlers.discarding());
+            } catch (Exception ignored) { }
+        });
+    }
+
+    // ---------- příkazy ----------
+    @Override
+    public boolean onCommand(CommandSender s, Command cmd, String label, String[] a) {
+        boolean admin = s.hasPermission("wylpass.admin");
+        if (a.length == 0) {
+            if (s instanceof Player p) open(p, -1); else s.sendMessage("Jen pro hráče.");
+            return true;
+        }
+        switch (a[0].toLowerCase(Locale.ROOT)) {
+            case "top": top(s); return true;
+            case "reload":
+                if (!admin) break;
+                reloadConfig(); loadPools(); curDay = ""; curWeek = ""; rotate(); loadWeb();
+                s.sendMessage("WylPass config načten."); return true;
+            case "xp":
+                if (!admin || a.length < 3) break;
+                Player t = Bukkit.getPlayerExact(a[1]);
+                if (t == null) { s.sendMessage("Hráč není online."); return true; }
+                try { addXp(t, pd(t), Integer.parseInt(a[2]), "admin"); s.sendMessage("OK, " + t.getName() + " má " + pd(t).xp + " XP"); } catch (NumberFormatException ex) { s.sendMessage("Číslo!"); }
+                return true;
+            case "premium":
+                if (!admin || a.length < 2) break;
+                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "lp user " + a[1] + " permission set " + getConfig().getString("season.premium-permission", "wylpass.premium") + " true");
+                Player tp = Bukkit.getPlayerExact(a[1]);
+                if (tp != null) tp.sendMessage(MM.deserialize(getConfig().getString("prefix", "") + "<#ffd54a><b>Premium pass odemčen!</b> <white>Díky za podporu ❤ Otevři <#5BC8FF>/pass</#5BC8FF>."));
+                s.sendMessage("Premium pass nastaven: " + a[1]); return true;
+        }
+        if (s instanceof Player p) open(p, -1);
+        return true;
+    }
+
+    @Override
+    public List<String> onTabComplete(CommandSender s, Command cmd, String alias, String[] a) {
+        if (a.length == 1) return s.hasPermission("wylpass.admin") ? List.of("top", "premium", "xp", "reload") : List.of("top");
+        return null;
+    }
+}
