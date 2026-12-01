@@ -128,5 +128,21 @@ if ($action === 'result') {
     });
     exit('ok');
 }
+if ($action === 'extras') {
+    // WylExtras: lov na poklad, světový boss, Prokletý měsíc
+    $clean = function ($v) use (&$clean) {
+        if (is_array($v)) { $o = []; $i = 0; foreach ($v as $k => $x) { if ($i++ > 60) break; $o[is_int($k) ? $k : substr((string)$k, 0, 24)] = $clean($x); } return $o; }
+        if (is_string($v)) return mb_substr(strip_tags($v), 0, 300);
+        return is_bool($v) || is_int($v) || is_float($v) ? $v : null;
+    };
+    $data = [
+        'treasure' => $clean($in['treasure'] ?? []),
+        'boss' => $clean($in['boss'] ?? []),
+        'moon' => $clean($in['moon'] ?? []),
+        'at' => time(),
+    ];
+    store_save('extras', $data);
+    exit('ok');
+}
 http_response_code(400);
 exit('unknown');
