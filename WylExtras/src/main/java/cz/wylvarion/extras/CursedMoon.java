@@ -73,12 +73,15 @@ public final class CursedMoon implements Listener {
         if (time >= 13000 && time < 13600 && day != lastDay) {
             lastDay = day;
             if (pl.onlineIn(w) < pl.getConfig().getInt("moon.min-players", 2)) return;
-            if (day - lastMoonDay < pl.getConfig().getInt("moon.min-days-between", 3)) return;
-            nightsWithout++;
-            boolean go = rnd.nextInt(100) < pl.getConfig().getInt("moon.chance-percent", 15)
-                    || nightsWithout >= pl.getConfig().getInt("moon.guarantee-days", 10);
-            pl.data().set("moon.nightsWithout", nightsWithout); pl.saveData();
-            if (go) begin();
+            // jednou týdně (reálný čas): první herní noc v nastaveném dni a okně hodin
+            java.time.ZonedDateTime z = java.time.ZonedDateTime.now(WylExtras.PRAGUE);
+            String week = z.get(java.time.temporal.IsoFields.WEEK_BASED_YEAR) + "-" + z.get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR);
+            if (week.equals(pl.data().getString("moon.lastWeek", ""))) return;
+            String dayCfg = pl.getConfig().getString("moon.weekly.day", "FRI").toUpperCase(java.util.Locale.ROOT);
+            int from = pl.getConfig().getInt("moon.weekly.from-hour", 19), to = pl.getConfig().getInt("moon.weekly.to-hour", 23);
+            if (!z.getDayOfWeek().name().startsWith(dayCfg) || z.getHour() < from || z.getHour() > to) return;
+            pl.data().set("moon.lastWeek", week); pl.saveData();
+            begin();
         }
     }
 
@@ -238,7 +241,7 @@ public final class CursedMoon implements Listener {
             if (a[0].equalsIgnoreCase("stop")) { if (active) finish(false); s.sendMessage(pl.msg("<gray>Prokletý měsíc ukončen.")); return true; }
         }
         if (!active) {
-            s.sendMessage(pl.msg("<gray>Měsíc je teď klidný. Prokletý měsíc přichází náhodně v noci – nejdřív po " + pl.getConfig().getInt("moon.min-days-between", 3) + " dnech, nejpozději po " + pl.getConfig().getInt("moon.guarantee-days", 10) + " nocích."));
+            s.sendMessage(pl.msg("<gray>Měsíc je teď klidný. Prokletý měsíc vychází <white>jednou týdně v pátek večer</white> (první noc po 19:00)."));
             if (lastBest != null) s.sendMessage(pl.msg("<gray>Minule nejvíc prokletých mobů zabil <#5BC8FF>" + lastBest + "</#5BC8FF> (" + lastBestKills + ")."));
             return true;
         }

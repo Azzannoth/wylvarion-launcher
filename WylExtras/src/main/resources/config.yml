@@ -64,9 +64,11 @@ worldboss:
 # ---------------- PROKLETÝ MĚSÍC ----------------
 moon:
   enabled: true
-  chance-percent: 2         # šance každou noc
-  min-days-between: 10      # nejdřív za kolik herních dní znovu
-  guarantee-days: 40        # nejpozději za kolik herních nocí přijde určitě
+  # jednou týdně: první herní noc v daný den mezi from-hour a to-hour (Europe/Prague)
+  weekly:
+    day: FRI
+    from-hour: 19
+    to-hour: 23
   min-players: 2
   health-multiplier: 1.6
   damage-multiplier: 1.4
