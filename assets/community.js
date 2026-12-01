@@ -1299,7 +1299,7 @@
   const mmss = (sec) => { sec = Math.max(0, Math.floor(sec)); const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60; return (h ? `${h}:` : '') + `${String(m).padStart(h ? 2 : 1, '0')}:${String(s).padStart(2, '0')}`; };
   const DAYS = { MON: 'pondělí', TUE: 'úterý', WED: 'středa', THU: 'čtvrtek', FRI: 'pátek', SAT: 'sobota', SUN: 'neděle' };
   const sched = (s) => String(s || '').split(',').map((x) => x.trim()).filter(Boolean).map((x) => { const [d, t] = x.split(' '); return `${DAYS[d] || d} ${t}`; }).join(' a ');
-  const ICON = { money500: 'gold_nugget', money1500: 'gold_ingot', money5000: 'diamond', xp: 'experience_bottle', vote1: 'trial_key', vote2: 'trial_key', mystic: 'ender_eye', gems5: 'emerald', gems15: 'emerald', gems50: 'heart_of_the_sea', master: 'nether_star' };
+  const ICON = { money500: 'gold_nugget', money1500: 'gold_ingot', money5000: 'diamond', xp: 'experience_bottle', vote1: 'trial_key', vote2: 'trial_key', mystic: 'ender_eye', gems5: 'emerald', gems15: 'emerald', gems50: 'heart_of_the_sea', master: 'nether_star', xmas: 'firework_rocket' };
   const go = (tab) => { if (typeof showPanel === 'function') { showPanel('akce'); setTab(tab); } };
 
   // ---------- panel + navigace ----------
@@ -1640,6 +1640,8 @@
 
 /* =================== WYLVARION PASS PREMIUM v obchodě =================== */
 (() => {
+  const XMAS = [{ id: 'key_vanoce', name: 'VÁNOČNÍ klíč', czk: 150, eur: 6.17, color: '#e8323c', icon: 'assets/wylvarion-crest.png', desc: 'Vánoční bedna' },
+    { id: 'key_vanoce_5', name: 'VÁNOČNÍ klíč ×5', czk: 600, eur: 24.69, color: '#e8323c', icon: 'assets/wylvarion-crest.png', desc: 'Vánoční bedna' }];
   const PASS = { id: 'pass_premium', name: 'Wylvarion Pass PREMIUM', czk: 249, eur: 9.99, color: '#ffd54a', icon: 'assets/wylvarion-crest.png', desc: 'Zimní sezóna' };
   const mc = (n) => (typeof MC !== 'undefined' && MC[n]) || '';
   const price = () => { try { return typeof fmtPrice === 'function' ? fmtPrice(PASS) : `${PASS.czk} Kč`; } catch (e) { return `${PASS.czk} Kč`; } };
@@ -1656,10 +1658,18 @@
         <ul><li>15 Master klíčů, 27 Glacial a 18 Mystic klíčů</li><li>4 spawnery, Elytra, 2 Beacony, netherit</li><li>590 gemů a klíč u každé úrovně</li><li>Glacial VIP celkem 51 dní + aura Ledová Vánice</li><li>Odznak ❄ za nickem navždy (úroveň 50)</li></ul></div></div>
       <div class="pass-shop-r"><div class="pass-shop-price">${price()}</div><button class="btn btn-primary" data-pkg-id="pass_premium">Koupit Premium</button><small>Zapne se automaticky po zaplacení</small></div>`;
     head.parentNode.insertBefore(box, head);
+    const xm = document.createElement('div');
+    xm.id = 'xmasShopCard'; xm.className = 'pass-shop xmas-shop';
+    xm.innerHTML = `<div class="pass-shop-l"><span class="pass-shop-ic"><img src="${mc('firework_rocket')}" alt=""></span>
+        <div><small>Jen do Vánoc · limitka</small><h3>🎄 Vánoční klíč</h3>
+        <p>Otevírá <b>Vánoční bednu</b> na spawnu – nejsilnější výbavu sezóny.</p>
+        <ul><li>Vánoční set (silnější než Master)</li><li>Santa, Elfí a Perníčkový set</li><li>2× Master klíč, 150 gemů, 100 000 $</li><li>Elytra, Beacon, netherit, spawnery, Drakonin vejce</li></ul></div></div>
+      <div class="pass-shop-r xmas-btns"><button class="btn btn-primary" data-pkg-id="key_vanoce">1× za ${XMAS[0].czk} Kč</button><button class="btn btn-ghost" data-pkg-id="key_vanoce_5">5× za ${XMAS[1].czk} Kč</button><small>Klíč získáš i z kola štěstí</small></div>`;
+    box.parentNode.insertBefore(xm, box);
     return true;
   }
   function start() {
-    try { if (typeof KEY_BUNDLES !== 'undefined' && !KEY_BUNDLES.some((k) => k.id === PASS.id)) KEY_BUNDLES.push(PASS); } catch (e) { /* nic */ }
+    try { if (typeof KEY_BUNDLES !== 'undefined') for (const k of [PASS, ...XMAS]) if (!KEY_BUNDLES.some((x) => x.id === k.id)) KEY_BUNDLES.push(k); } catch (e) { /* nic */ }
     if (!shopCard()) setTimeout(start, 800);
     // tlačítko v záložce Pass
     const t = setInterval(() => {
