@@ -21,6 +21,8 @@ public final class Papi extends PlaceholderExpansion {
             case "xp_needed": return String.valueOf(pl.xpPerLevel());
             case "premium": return p.isOnline() && pl.premium(p.getPlayer()) ? "ano" : "ne";
             case "season": return pl.seasonName();
+            case "playtime_xp": return String.valueOf(pl.ptToday(d));
+            case "playtime_cap": return String.valueOf(pl.ptCap());
         }
         return null;
     }

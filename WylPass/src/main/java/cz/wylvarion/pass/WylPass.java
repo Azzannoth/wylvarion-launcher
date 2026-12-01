@@ -239,7 +239,11 @@ public final class WylPass extends JavaPlugin implements Listener {
             if (isAfk(p)) continue;
             PData d = pd(p);
             if (!d.ptKey.equals(curDay)) { d.ptKey = curDay; d.ptXp = 0; }
-            if (d.ptXp < cap && per > 0) { int g = Math.min(per, cap - d.ptXp); d.ptXp += g; addXp(p, d, g, null); }
+            if (d.ptXp < cap && per > 0) {
+                int g = Math.min(per, cap - d.ptXp); d.ptXp += g; addXp(p, d, g, null);
+                if (d.ptXp >= cap) p.sendMessage(MM.deserialize(getConfig().getString("prefix", "") + "<gray>Dnešní XP za hraní máš celé <white>(" + cap + "/" + cap + ")</white>. Dál sbírej XP za výzvy v <#5BC8FF>/pass</#5BC8FF>."));
+                else if (d.ptXp % 15 == 0) p.sendActionBar(MM.deserialize("<#5BC8FF>⏱ Pass XP za hraní dnes: <white>" + d.ptXp + "/" + cap));
+            }
             progress(p, "PLAYTIME", null, 1);
         }
     }
@@ -339,6 +343,9 @@ public final class WylPass extends JavaPlugin implements Listener {
 
     static final int PER = 1;
 
+    int ptToday(PData d) { return d.ptKey.equals(curDay) ? d.ptXp : 0; }
+    int ptCap() { return getConfig().getInt("season.playtime-xp-daily-cap", 120); }
+
     private ItemStack pane(Material m, String name) { return item(m, name, List.of(), false, 1); }
 
     /** První úroveň, která ještě není „hotová“ (vyzvednutá free, a premium pokud ho hráč má). */
@@ -385,6 +392,7 @@ public final class WylPass extends JavaPlugin implements Listener {
                 "<#36f397>① <white>Plň výzvy <gray>(kniha dole)",
                 "<gray>   denní +" + getConfig().getInt("season.daily-xp", 200) + " XP, týdenní +" + getConfig().getInt("season.weekly-xp", 800) + " XP",
                 "<#36f397>② <white>Hraj <gray>(" + getConfig().getInt("season.playtime-xp-per-minute", 1) + " XP za minutu, AFK ne)",
+                "<gray>   dnes za hraní: " + bar(ptToday(d), ptCap()) + " <white>" + ptToday(d) + "/" + ptCap() + " XP",
                 "<#36f397>③ <white>Vyzvedni odměny <gray>a pokračuj dál"), false, 1));
 
         // ukazatel postupu (7 dílků)
@@ -451,7 +459,7 @@ public final class WylPass extends JavaPlugin implements Listener {
         int[] ws = {29, 30, 31, 32, 33};
         for (int i = 0; i < weekly.size() && i < ws.length; i++) { Challenge c = weekly.get(i); inv.setItem(ws[i], chItem(c, d.w.getOrDefault(c.id(), 0), d.wDone.contains(c.id()), getConfig().getInt("season.weekly-xp", 800))); }
         inv.setItem(40, item(Material.SPECTRAL_ARROW, "<white>← Zpět na pass", List.of(), false, 1));
-        inv.setItem(36, item(Material.EXPERIENCE_BOTTLE, "<#7fe7ff>XP za hraní", List.of("<gray>" + getConfig().getInt("season.playtime-xp-per-minute", 1) + " XP za minutu aktivní hry", "<gray>max " + getConfig().getInt("season.playtime-xp-daily-cap", 120) + " XP denně (AFK se nepočítá)"), false, 1));
+        inv.setItem(36, item(Material.EXPERIENCE_BOTTLE, "<#7fe7ff><b>XP za hraní</b> <gray>" + ptToday(d) + "/" + ptCap(), List.of("", bar(ptToday(d), ptCap()) + " <white>" + ptToday(d) + "/" + ptCap() + " XP dnes", "", "<gray>" + getConfig().getInt("season.playtime-xp-per-minute", 1) + " XP za minutu aktivní hry", "<gray>AFK se nepočítá, limit se maže o půlnoci"), ptToday(d) >= ptCap(), 1));
         p.openInventory(inv);
     }
 
