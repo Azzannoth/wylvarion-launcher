@@ -796,3 +796,5 @@
 .key-stars small{font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--parchment-dim);}
 .key-stars.s5 span{color:#ff5a7a;text-shadow:0 0 10px rgba(255,90,122,.6);} .key-stars.s5 small{color:#ff8a9e;}
 .key-stars.s4 small{color:#7fe7ff;}
+
+.key-stars span b.half{font-weight:inherit;background:linear-gradient(90deg,#ffd54a 50%,rgba(255,255,255,.15) 50%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;}

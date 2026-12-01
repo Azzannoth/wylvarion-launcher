@@ -1822,7 +1822,7 @@
 
 /* =================== Hvězdičky vzácnosti u klíčů v obchodě =================== */
 (() => {
-  const STARS = { key_vanoce: 5, key_bloody: 5, key_glacial: 4, key_fallen: 4, key_inferno: 4, key_titan: 4, key_master: 4, pass_premium: 0, key_fresh: 3, key_mystic: 3, key_epic: 2, key_vote: 1 };
+  const STARS = { key_vanoce: 5, key_bloody: 5, key_glacial: 4, key_fallen: 4, key_inferno: 4, key_titan: 4, key_master: 4, pass_premium: 0, key_vip_plus: 3.5, key_vipplus: 3.5, key_fresh: 3.5, key_mystic: 3, key_epic: 2.5, key_quest: 2, key_vote: 1 };
   const LABEL = { 5: 'Limitka', 4: 'Sezónní', 3: 'Vzácný', 2: 'Neobvyklý', 1: 'Běžný' };
   function decorate() {
     document.querySelectorAll('.key-card').forEach((card) => {
@@ -1832,8 +1832,9 @@
       const n = STARS[base];
       if (!n) return;
       const el = document.createElement('div');
-      el.className = 'key-stars s' + n;
-      el.innerHTML = `<span>${'★'.repeat(n)}<i>${'★'.repeat(5 - n)}</i></span><small>${LABEL[n]}</small>`;
+      const full = Math.floor(n), half = n % 1 ? 1 : 0;
+      el.className = 'key-stars s' + full;
+      el.innerHTML = `<span>${'★'.repeat(full)}${half ? '<b class="half">★</b>' : ''}<i>${'★'.repeat(5 - full - half)}</i></span><small>${LABEL[full]}</small>`;
       const name = card.querySelector('.key-name');
       if (name) name.after(el); else card.prepend(el);
     });
