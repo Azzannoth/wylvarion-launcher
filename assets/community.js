@@ -1218,12 +1218,6 @@
       const w = document.createElement('span'); w.className = 'xmas-hat xmas-hat-brand'; w.innerHTML = HAT('hb');
       (pic?.parentElement === brand ? brand : brand).insertBefore(w, brand.firstChild);
     }
-    const em = document.querySelector('.hero-emblem');
-    if (em && !em.querySelector('.xmas-hat')) {
-      em.classList.add('is-xmas');
-      const w = document.createElement('span'); w.className = 'xmas-hat xmas-hat-hero'; w.innerHTML = HAT('hh');
-      em.appendChild(w);
-    }
   }
   function xmasLights() {
     const inner = document.querySelector('.nav .nav-inner');
