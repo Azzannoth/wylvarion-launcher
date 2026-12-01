@@ -40,6 +40,7 @@ public final class WylPets extends JavaPlugin implements Listener {
         dataFile = new File(getDataFolder(), "data.yml");
         data = YamlConfiguration.loadConfiguration(dataFile);
         Bukkit.getPluginManager().registerEvents(this, this);
+        Bukkit.getScheduler().runTaskLater(this, this::loadPets, 40L);
         // připomínka hotových vajec/výprav
         Bukkit.getScheduler().runTaskTimer(this, this::remind, 20L * 60, 20L * 300);
         getLogger().info("WylPets zapnut – líheň a expedice.");
@@ -99,6 +100,7 @@ public final class WylPets extends JavaPlugin implements Listener {
     private static String left(long sec) {
         sec = Math.max(0, sec);
         long h = sec / 3600, m = (sec % 3600) / 60;
+        if (h >= 48) return (h / 24) + " d " + (h % 24) + " h";
         return h > 0 ? h + " h " + m + " min" : m + " min";
     }
 
@@ -126,7 +128,7 @@ public final class WylPets extends JavaPlugin implements Listener {
         inv.setItem(4, withText(iaItem(egg, Material.DRAGON_EGG), "<#ff8a3d><b>Líheň vajec</b>", List.of(
                 "<gray>Vlož <white>Drakonin vejce</white> z inventáře –",
                 "<gray>klikni na něj a dej ho do volného hnízda.",
-                "<gray>Za <white>" + hours + " h</white> se vylíhne mládě drakonina,",
+                "<gray>Za <white>" + (hours >= 48 ? hours / 24 + " dní" : hours + " h") + "</white> se vylíhne mládě drakonina,",
                 "<gray>klidně i když nejsi online.",
                 "",
                 "<#c084fc>Vzácné barvy: <#ff3d1f>Volcanic</#ff3d1f>, <#6b6bff>Night</#6b6bff>, <#b05cff>Dark",
@@ -156,7 +158,8 @@ public final class WylPets extends JavaPlugin implements Listener {
                 data.set(base + i, now() + 3600L * getConfig().getInt("hatchery.hatch-hours", 6));
                 save();
                 p.playSound(p.getLocation(), Sound.BLOCK_SNIFFER_EGG_PLOP, 1f, 1f);
-                msg(p, "<white>Vejce je v hnízdě. Vylíhne se za <#ffd54a>" + getConfig().getInt("hatchery.hatch-hours", 6) + " h</#ffd54a>.");
+                int hh = getConfig().getInt("hatchery.hatch-hours", 6);
+                msg(p, "<white>Vejce je v hnízdě. Vylíhne se za <#ffd54a>" + (hh >= 48 ? hh / 24 + " dní" : hh + " h") + "</#ffd54a>.");
                 return true;
             }
             msg(p, "<red>Všechna hnízda jsou obsazená.");
@@ -202,32 +205,86 @@ public final class WylPets extends JavaPlugin implements Listener {
     }
 
     // =================== EXPEDICE ===================
-    static final class ExpGui implements InventoryHolder { Inventory inv; String pet; public Inventory getInventory() { return inv; } }
+    static final class ExpGui implements InventoryHolder { Inventory inv; String pet; int page; public Inventory getInventory() { return inv; } }
 
-    boolean ownsPet(Player p, ConfigurationSection s) {
-        if (s.isString("perm")) return p.hasPermission(s.getString("perm"));
-        String pre = s.getString("perm-prefix");
-        if (pre != null) for (String v : VARIANTS) if (p.hasPermission(pre + v)) return true;
-        return false;
+    /** Mazlíček z MCPets: id, oprávnění, ikona (materiál + CustomModelData) a název. */
+    record PetDef(String id, String perm, Material mat, int cmd, String name, boolean mount, int tier) {}
+    private final List<PetDef> petDefs = new ArrayList<>();
+
+    void loadPets() {
+        petDefs.clear();
+        File dir = new File(getDataFolder().getParentFile(), "MCPets/Pets");
+        Deque<File> st = new ArrayDeque<>();
+        st.push(dir);
+        while (!st.isEmpty()) {
+            File f = st.pop();
+            File[] list = f.listFiles();
+            if (list == null) continue;
+            for (File x : list) {
+                if (x.isDirectory()) { st.push(x); continue; }
+                if (!x.getName().endsWith(".yml")) continue;
+                YamlConfiguration y = YamlConfiguration.loadConfiguration(x);
+                String id = y.getString("Id"), perm = y.getString("Permission");
+                if (id == null || perm == null) continue;
+                Material m = Material.matchMaterial(y.getString("Icon.Material", "BONE"));
+                String name = y.getString("Icon.Name", id).replaceAll("§.", "");
+                boolean mount = y.getBoolean("Mountable");
+                petDefs.add(new PetDef(id, perm, m != null ? m : Material.BONE, y.getInt("Icon.CustomModelData", 0), name, mount, tierOf(id, mount)));
+            }
+        }
+        petDefs.sort(Comparator.comparingInt((PetDef d) -> -d.tier()).thenComparing(PetDef::name));
+        getLogger().info("Expedice: načteno " + petDefs.size() + " mazlíčků z MCPets.");
     }
 
-    int maxExp(Player p) { return getConfig().getInt("expedition.max-active", 1) + (p.hasPermission("wylpets.slots.3") ? 1 : 0); }
+    int tierOf(String id, boolean mount) {
+        ConfigurationSection r = getConfig().getConfigurationSection("expedition.tier-rules");
+        if (r != null) for (String k : r.getKeys(false)) if (id.matches(r.getString(k + ".match", "$^"))) return r.getInt(k + ".tier", 1);
+        return mount ? 3 : 1;
+    }
 
-    void openExp(Player p, String pet) {
+    ItemStack petIcon(PetDef d, String name, List<String> lore, boolean glow) {
+        ItemStack it = new ItemStack(d.mat());
+        ItemMeta meta = it.getItemMeta();
+        if (d.cmd() > 0) { try { meta.setCustomModelData(d.cmd()); } catch (Throwable ignored) { } }
+        meta.displayName(c(name));
+        List<Component> l = new ArrayList<>();
+        for (String s : lore) l.add(c(s));
+        meta.lore(l);
+        meta.addItemFlags(ItemFlag.values());
+        if (glow) meta.setEnchantmentGlintOverride(true);
+        it.setItemMeta(meta);
+        return it;
+    }
+
+    PetDef def(String id) { for (PetDef d : petDefs) if (d.id().equals(id)) return d; return null; }
+    static String key(String id) { return id.replaceAll("[^A-Za-z0-9_-]", "_"); }
+
+    List<PetDef> owned(Player p) {
+        List<PetDef> l = new ArrayList<>();
+        for (PetDef d : petDefs) if (p.isPermissionSet(d.perm()) ? p.hasPermission(d.perm()) : false) l.add(d);
+        return l;
+    }
+
+    int maxExp(Player p) { return getConfig().getInt("expedition.max-active", 2) + (p.hasPermission("wylpets.slots.3") ? 1 : 0); }
+    String stars(int t) { return "<#ffd54a>" + "★".repeat(t) + "<dark_gray>" + "★".repeat(Math.max(0, 3 - t)); }
+
+    static final int[] PET_SLOTS = {19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 43};
+
+    void openExp(Player p, String pet, int page) {
+        if (petDefs.isEmpty()) loadPets();
         ExpGui g = new ExpGui();
-        g.pet = pet;
-        Inventory inv = Bukkit.createInventory(g, 45, MM.deserialize("<#123a2a><b>🧭 Expedice mazlíčků</b>"));
+        g.pet = pet; g.page = page;
+        Inventory inv = Bukkit.createInventory(g, 54, MM.deserialize("<#123a2a><b>🧭 Expedice mazlíčků</b>"));
         g.inv = inv;
         ItemStack glass = item(Material.GREEN_STAINED_GLASS_PANE, " ", List.of(), false), dark = item(Material.BLACK_STAINED_GLASS_PANE, " ", List.of(), false);
-        for (int i = 0; i < 45; i++) inv.setItem(i, i < 9 || i >= 36 ? glass : dark);
+        for (int i = 0; i < 54; i++) inv.setItem(i, i < 9 || i >= 45 ? glass : dark);
         inv.setItem(4, item(Material.COMPASS, "<#36f397><b>Expedice mazlíčků</b>", List.of(
-                "<gray>Pošli mazlíčka na výpravu – vrátí se",
-                "<gray>s kořistí, i když mezitím nejsi online.",
-                "<gray>Silnější mazlíček = víc kořisti.",
+                "<gray>Pošli mazlíčka na výpravu (8–64 h) –",
+                "<gray>vrátí se s kořistí, i když nejsi online.",
+                "<gray>Silnější mazlíček (★) = víc kořisti.",
                 "",
-                "<gray>Najednou: <white>" + maxExp(p) + "</white> výprava (VIP 2)",
-                "<#c084fc>Z dlouhých výprav může přinést i Drakonin vejce!"), true));
-        // běžící výpravy
+                "<gray>Najednou: <white>" + maxExp(p) + "</white> výpravy (VIP o 1 víc)",
+                "<#c084fc>Z dlouhých výprav i Drakonin vejce a žezlo!"), true));
         String base = "exp." + p.getUniqueId();
         ConfigurationSection run = data.getConfigurationSection(base);
         int slot = 10;
@@ -235,49 +292,51 @@ public final class WylPets extends JavaPlugin implements Listener {
             long until = run.getLong(k + ".until");
             String pn = run.getString(k + ".name", k);
             boolean done = until <= now();
-            inv.setItem(slot++, item(done ? Material.CHEST : Material.CLOCK, done ? "<#36f397><b>" + pn + " je zpět! ▶ Klikni</b>" : "<#ffd54a>" + pn + " je na výpravě",
-                    done ? List.of("<gray>Klikni a vyzvedni kořist.") : List.of("<gray>Vrátí se za <white>" + left(until - now())), done));
-            if (slot > 12) break;
+            PetDef d = def(run.getString(k + ".id", ""));
+            List<String> lore = done ? List.of("<gray>Klikni a vyzvedni kořist.") : List.of("<gray>Vrátí se za <white>" + left(until - now()), "<gray>Výprava: <white>" + run.getInt(k + ".hours") + " h");
+            String nm = done ? "<#36f397><b>" + pn + " je zpět! ▶ Klikni</b>" : "<#ffd54a>" + pn + " je na výpravě";
+            inv.setItem(slot++, d != null ? petIcon(d, nm, lore, done) : item(done ? Material.CHEST : Material.CLOCK, nm, lore, done));
+            if (slot > 16) break;
         }
-        // výběr mazlíčka / délky
-        ConfigurationSection pets = getConfig().getConfigurationSection("expedition.pets");
         if (pet == null) {
-            inv.setItem(18, item(Material.LEAD, "<white><b>1. Vyber mazlíčka</b>", List.of("<gray>Ukazují se jen ti, které máš."), false));
-            int s = 19;
-            if (pets != null) for (String id : pets.getKeys(false)) {
-                ConfigurationSection ps = pets.getConfigurationSection(id);
-                if (ps == null || !ownsPet(p, ps)) continue;
-                boolean busy = run != null && run.contains(id);
-                Material icon = Material.matchMaterial(ps.getString("icon", "BONE"));
-                inv.setItem(s++, item(icon != null ? icon : Material.BONE, (busy ? "<gray>" : "<white><b>") + ps.getString("name", id), busy ? List.of("<gray>Je právě na výpravě.") :
-                        List.of("<gray>Síla: <#ffd54a>" + "★".repeat(ps.getInt("tier", 1)), "", "<#36f397>▶ Klikni a vyber délku"), false));
-                if (s > 25) break;
+            List<PetDef> own = owned(p);
+            int per = PET_SLOTS.length, pages = Math.max(1, (own.size() + per - 1) / per);
+            page = Math.max(0, Math.min(page, pages - 1)); g.page = page;
+            for (int i = 0; i < per && page * per + i < own.size(); i++) {
+                PetDef d = own.get(page * per + i);
+                boolean busy = run != null && run.contains(key(d.id()));
+                inv.setItem(PET_SLOTS[i], petIcon(d, (busy ? "<gray>" : "<white><b>") + d.name(), busy ? List.of("<gray>Je právě na výpravě.")
+                        : List.of("<gray>Síla: " + stars(d.tier()), "", "<#36f397>▶ Klikni a vyber délku"), false));
             }
-            if (s == 19) inv.setItem(22, item(Material.BARRIER, "<gray>Nemáš žádného mazlíčka pro výpravy", List.of("<gray>Získej mazlíčka v /pets nebo vylíhni", "<gray>drakonina v líhni (/lihen)."), false));
+            if (own.isEmpty()) inv.setItem(31, item(Material.BARRIER, "<gray>Nemáš žádného mazlíčka", List.of("<gray>Získej mazlíčka v /pets nebo vylíhni", "<gray>drakonina v líhni (/lihen)."), false));
+            if (page > 0) inv.setItem(45, item(Material.ARROW, "<white>← Předchozí", List.of(), false));
+            if (page < pages - 1) inv.setItem(53, item(Material.ARROW, "<white>Další →", List.of(), false));
         } else {
-            ConfigurationSection ps = pets == null ? null : pets.getConfigurationSection(pet);
-            inv.setItem(18, item(Material.CLOCK, "<white><b>2. Jak dlouho?</b>", List.of("<gray>Mazlíček: <white>" + (ps == null ? pet : ps.getString("name", pet))), false));
+            PetDef d = def(pet);
+            if (d != null) inv.setItem(22, petIcon(d, "<white><b>" + d.name(), List.of("<gray>Síla: " + stars(d.tier()), "", "<gray>Vyber, jak dlouho bude na výpravě:"), true));
             ConfigurationSection du = getConfig().getConfigurationSection("expedition.durations");
-            int s = 20;
-            if (du != null) for (String d : du.getKeys(false)) {
-                Material icon = Material.matchMaterial(du.getString(d + ".icon", "LEATHER_BOOTS"));
-                int rolls = du.getInt(d + ".rolls", 1) + (ps == null ? 0 : ps.getInt("tier", 1) - 1);
-                inv.setItem(s, item(icon != null ? icon : Material.LEATHER_BOOTS, "<#ffd54a><b>" + du.getString(d + ".name", d) + "</b>",
-                        List.of("<gray>Délka: <white>" + du.getInt(d + ".hours", 1) + " h", "<gray>Kořist: <white>" + rolls + "×", "", "<#36f397>▶ Klikni a pošli"), false));
-                s += 2;
+            int[] ds = {29, 30, 32, 33, 31, 28, 34};
+            int i = 0;
+            if (du != null) for (String k : du.getKeys(false)) {
+                if (i >= ds.length) break;
+                Material icon = Material.matchMaterial(du.getString(k + ".icon", "CLOCK"));
+                int rolls = du.getInt(k + ".rolls", 1) + (d == null ? 0 : d.tier() - 1);
+                inv.setItem(ds[i++], item(icon != null ? icon : Material.CLOCK, "<#ffd54a><b>" + du.getString(k + ".name", k) + "</b>",
+                        List.of("<gray>Délka: <white>" + du.getInt(k + ".hours", 8) + " h", "<gray>Kořist: <white>" + rolls + "×", "", "<#36f397>▶ Klikni a pošli"), false));
             }
-            inv.setItem(36, item(Material.ARROW, "<white>← Zpět", List.of(), false));
+            inv.setItem(45, item(Material.ARROW, "<white>← Zpět", List.of(), false));
         }
-        inv.setItem(40, item(Material.BARRIER, "<red>Zavřít", List.of(), false));
+        inv.setItem(49, item(Material.BARRIER, "<red>Zavřít", List.of(), false));
         p.openInventory(inv);
     }
 
     private void expClick(Player p, ExpGui g, int raw, ItemStack clicked) {
-        if (raw == 40) { p.closeInventory(); return; }
-        if (raw == 36 && g.pet != null) { openExp(p, null); return; }
+        if (raw == 49) { p.closeInventory(); return; }
         String base = "exp." + p.getUniqueId();
-        // vyzvednutí
-        if (raw >= 10 && raw <= 12) {
+        if (g.pet == null && raw == 45) { openExp(p, null, g.page - 1); return; }
+        if (g.pet == null && raw == 53) { openExp(p, null, g.page + 1); return; }
+        if (g.pet != null && raw == 45) { openExp(p, null, 0); return; }
+        if (raw >= 10 && raw <= 16) {
             ConfigurationSection run = data.getConfigurationSection(base);
             if (run == null) return;
             List<String> keys = new ArrayList<>(run.getKeys(false));
@@ -285,51 +344,50 @@ public final class WylPets extends JavaPlugin implements Listener {
             if (i >= keys.size()) return;
             String k = keys.get(i);
             if (run.getLong(k + ".until") > now()) return;
-            int rolls = run.getInt(k + ".rolls", 1), hours = run.getInt(k + ".hours", 1);
+            int rolls = run.getInt(k + ".rolls", 1), hours = run.getInt(k + ".hours", 8);
             String pn = run.getString(k + ".name", k);
             data.set(base + "." + k, null);
             save();
             loot(p, pn, rolls, hours);
-            openExp(p, null);
+            openExp(p, null, 0);
             return;
         }
-        ConfigurationSection pets = getConfig().getConfigurationSection("expedition.pets");
-        if (pets == null) return;
-        if (g.pet == null && raw >= 19 && raw <= 25) {
-            int idx = raw - 19, n = 0;
+        if (g.pet == null) {
+            int idx = -1;
+            for (int i = 0; i < PET_SLOTS.length; i++) if (PET_SLOTS[i] == raw) idx = i;
+            if (idx < 0) return;
+            List<PetDef> own = owned(p);
+            int n = g.page * PET_SLOTS.length + idx;
+            if (n >= own.size()) return;
+            PetDef d = own.get(n);
             ConfigurationSection run = data.getConfigurationSection(base);
-            for (String id : pets.getKeys(false)) {
-                ConfigurationSection ps = pets.getConfigurationSection(id);
-                if (ps == null || !ownsPet(p, ps)) continue;
-                if (n++ == idx) {
-                    if (run != null && run.contains(id)) { msg(p, "<gray>Tenhle mazlíček je už na výpravě."); return; }
-                    openExp(p, id);
-                    return;
-                }
-            }
+            if (run != null && run.contains(key(d.id()))) { msg(p, "<gray>Tenhle mazlíček je už na výpravě."); return; }
+            openExp(p, d.id(), 0);
             return;
         }
-        if (g.pet != null && raw >= 20 && raw <= 26) {
-            ConfigurationSection du = getConfig().getConfigurationSection("expedition.durations");
-            if (du == null) return;
-            List<String> ds = new ArrayList<>(du.getKeys(false));
-            int idx = (raw - 20) / 2;
-            if ((raw - 20) % 2 != 0 || idx >= ds.size()) return;
-            ConfigurationSection run = data.getConfigurationSection(base);
-            if (run != null && run.getKeys(false).size() >= maxExp(p)) { msg(p, "<red>Máš už maximum výprav najednou (" + maxExp(p) + ")."); return; }
-            ConfigurationSection ps = pets.getConfigurationSection(g.pet);
-            if (ps == null || !ownsPet(p, ps)) return;
-            String d = ds.get(idx);
-            int hours = du.getInt(d + ".hours", 1);
-            data.set(base + "." + g.pet + ".until", now() + hours * 3600L);
-            data.set(base + "." + g.pet + ".hours", hours);
-            data.set(base + "." + g.pet + ".rolls", du.getInt(d + ".rolls", 1) + ps.getInt("tier", 1) - 1);
-            data.set(base + "." + g.pet + ".name", ps.getString("name", g.pet));
-            save();
-            p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 0.8f);
-            msg(p, "<white>" + ps.getString("name", g.pet) + " vyrazil na výpravu. Vrátí se za <#ffd54a>" + hours + " h</#ffd54a>.");
-            openExp(p, null);
-        }
+        int[] ds = {29, 30, 32, 33, 31, 28, 34};
+        int idx = -1;
+        for (int i = 0; i < ds.length; i++) if (ds[i] == raw) idx = i;
+        ConfigurationSection du = getConfig().getConfigurationSection("expedition.durations");
+        if (idx < 0 || du == null) return;
+        List<String> keys = new ArrayList<>(du.getKeys(false));
+        if (idx >= keys.size()) return;
+        ConfigurationSection run = data.getConfigurationSection(base);
+        if (run != null && run.getKeys(false).size() >= maxExp(p)) { msg(p, "<red>Máš už maximum výprav najednou (" + maxExp(p) + ")."); return; }
+        PetDef d = def(g.pet);
+        if (d == null || !p.hasPermission(d.perm())) return;
+        String k = keys.get(idx);
+        int hours = du.getInt(k + ".hours", 8);
+        String b = base + "." + key(d.id());
+        data.set(b + ".until", now() + hours * 3600L);
+        data.set(b + ".hours", hours);
+        data.set(b + ".rolls", du.getInt(k + ".rolls", 1) + d.tier() - 1);
+        data.set(b + ".name", d.name());
+        data.set(b + ".id", d.id());
+        save();
+        p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 0.8f);
+        msg(p, "<white>" + d.name() + " vyrazil na výpravu. Vrátí se za <#ffd54a>" + hours + " h</#ffd54a>.");
+        openExp(p, null, 0);
     }
 
     private void loot(Player p, String pet, int rolls, int hours) {
@@ -402,9 +460,9 @@ public final class WylPets extends JavaPlugin implements Listener {
     public boolean onCommand(CommandSender s, Command cmd, String label, String[] a) {
         String n = cmd.getName().toLowerCase(Locale.ROOT);
         if (n.equals("lihen")) { if (s instanceof Player p) openHatch(p); return true; }
-        if (n.equals("expedice")) { if (s instanceof Player p) openExp(p, null); return true; }
+        if (n.equals("expedice")) { if (s instanceof Player p) openExp(p, null, 0); return true; }
         if (!s.hasPermission("wylpets.admin")) return true;
-        if (a.length >= 1 && a[0].equalsIgnoreCase("reload")) { reloadConfig(); s.sendMessage("WylPets config načten."); return true; }
+        if (a.length >= 1 && a[0].equalsIgnoreCase("reload")) { reloadConfig(); loadPets(); s.sendMessage("WylPets config načten."); return true; }
         if (a.length >= 3 && a[0].equalsIgnoreCase("give")) {
             String id = a[1].equalsIgnoreCase("scepter") ? "drakonin:drakonin_scepter" : getConfig().getString("hatchery.egg-item", "drakonin:drakonin_egg");
             Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "iagive " + a[2] + " " + id + " " + (a.length > 3 ? a[3] : "1"));

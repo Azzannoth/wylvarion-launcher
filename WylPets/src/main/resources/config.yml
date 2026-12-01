@@ -2,7 +2,7 @@ prefix: '<gradient:#ff8a3d:#c084fc><b>Líheň</b></gradient> <dark_gray>»</dark
 
 hatchery:
   egg-item: 'drakonin:drakonin_egg'
-  hatch-hours: 6
+  hatch-hours: 168      # 7 dní
   slots: 2               # +1 s oprávněním wylpets.slots.3
   # co se vylíhne (váha = šance); vzácnější barvy mají menší váhu
   results:
@@ -19,23 +19,18 @@ hatchery:
   duplicate-text: '5 000 $ a 10 gemů'
 
 expedition:
-  max-active: 1          # +1 s oprávněním wylpets.slots.3
-  # mazlíčci, které lze poslat (perm z MCPets); tier 1-3 zvyšuje kořist
-  pets:
-    drakonin_baby: {name: 'Baby Drakonin', perm-prefix: 'mcpets.nocsy_drakonin_baby.', tier: 1, icon: BLAZE_ROD}
-    drakonin:      {name: 'Drakonin', perm-prefix: 'mcpets.nocsy_drakonin.', tier: 3, icon: DRAGON_HEAD}
-    fenrir:        {name: 'Fenrir', perm: 'wylvarion.pets.fenrir', tier: 2, icon: BONE}
-    ignis:         {name: 'Ignis', perm: 'wylvarion.pets.ignis', tier: 2, icon: BLAZE_POWDER}
-    void:          {name: 'Void', perm: 'wylvarion.pets.void', tier: 2, icon: ENDER_PEARL}
-    frostveil:     {name: 'Frostveil', perm: 'wylvarion.pets.frostveil', tier: 2, icon: PACKED_ICE}
-    sylvaris:      {name: 'Sylvaris', perm: 'wylvarion.pets.sylvaris', tier: 2, icon: OAK_SAPLING}
-    ent:           {name: 'Ent', perm: 'mcpet.pet_ent', tier: 1, icon: OAK_LOG}
-    warrior:       {name: 'Válečník', perm: 'mcpet.pet_warrior', tier: 1, icon: IRON_SWORD}
+  max-active: 2          # +1 s oprávněním wylpets.slots.3
+  # mazlíčci se berou automaticky z MCPets (ikona, název, oprávnění); síla podle pravidel (první shoda)
+  tier-rules:
+    drakonin_adult: {match: 'Nocsy_Drakonin-.*', tier: 3}
+    amethyst: {match: 'AmethystDragon.*', tier: 3}
+    wylvarion: {match: 'wyl?_.*', tier: 2}
+    babies: {match: '.*Baby.*', tier: 1}
   durations:
-    short: {hours: 1, name: 'Krátká výprava', icon: LEATHER_BOOTS, rolls: 1}
-    medium: {hours: 4, name: 'Dlouhá výprava', icon: IRON_BOOTS, rolls: 3}
-    long: {hours: 8, name: 'Velká výprava', icon: DIAMOND_BOOTS, rolls: 5}
-  # kořist – každý „hod“ vybere jednu položku podle váhy; tier mazlíčka přidává hody
+    d8:  {hours: 8,  name: 'Průzkum (8 h)',          icon: LEATHER_BOOTS, rolls: 2}
+    d16: {hours: 16, name: 'Výprava (16 h)',         icon: IRON_BOOTS, rolls: 4}
+    d32: {hours: 32, name: 'Velká výprava (32 h)',   icon: DIAMOND_BOOTS, rolls: 7}
+    d64: {hours: 64, name: 'Legendární výprava (64 h)', icon: NETHERITE_BOOTS, rolls: 12}
   loot:
     money_s: {weight: 30, text: '1 500 $', commands: ['eco give %player% 1500']}
     money_m: {weight: 12, text: '4 000 $', commands: ['eco give %player% 4000']}
@@ -44,6 +39,7 @@ expedition:
     vote: {weight: 10, text: 'Vote klíč', commands: ['phoenixc giveKey vote %player% 1']}
     diamonds: {weight: 8, text: '3× Diamant', commands: ['give %player% diamond 3']}
     food: {weight: 12, text: '16× Zlatá mrkev', commands: ['give %player% golden_carrot 16']}
-    mystic: {weight: 3, text: 'Mystic klíč', commands: ['phoenixc giveKey mystic %player% 1']}
-    egg: {weight: 1.2, text: 'Drakonin vejce!', commands: ['iagive %player% drakonin:drakonin_egg 1'], rare: true, min-hours: 4}
-    scepter: {weight: 0.6, text: 'Drakonin žezlo (evoluce)!', commands: ['iagive %player% drakonin:drakonin_scepter 1'], rare: true, min-hours: 8}
+    mystic: {weight: 3, text: 'Mystic klíč', commands: ['phoenixc giveKey mystic %player% 1'], min-hours: 16}
+    master: {weight: 0.8, text: 'Master klíč!', commands: ['phoenixc giveKey master %player% 1'], rare: true, min-hours: 32}
+    egg: {weight: 1.2, text: 'Drakonin vejce!', commands: ['iagive %player% drakonin:drakonin_egg 1'], rare: true, min-hours: 16}
+    scepter: {weight: 0.6, text: 'Drakonin žezlo (evoluce)!', commands: ['iagive %player% drakonin:drakonin_scepter 1'], rare: true, min-hours: 32}
