@@ -551,7 +551,7 @@
 .xmas-hat-svg{width:100%;height:auto;display:block;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45));}
 .xmas-hat-brand{left:-4px;top:-14px;width:34px;transform:rotate(-16deg);animation:xmasHat 4s ease-in-out infinite;transform-origin:30% 90%;}
 .hero-emblem.is-xmas{position:relative;}
-.xmas-hat-hero{left:41%;top:-11%;width:25%;transform:rotate(-12deg);animation:xmasHat 5s ease-in-out infinite;transform-origin:30% 90%;}
+.xmas-hat-hero{left:42%;top:-5%;width:25%;transform:rotate(-12deg);animation:xmasHat 5s ease-in-out infinite;transform-origin:30% 90%;}
 @keyframes xmasHat{0%,100%{rotate:0deg}50%{rotate:4deg}}
 .nav .nav-inner{position:relative;}
 .xmas-lights{position:absolute;left:34px;right:34px;bottom:-15px;height:20px;pointer-events:none;z-index:2;}
