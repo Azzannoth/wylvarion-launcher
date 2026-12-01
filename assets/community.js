@@ -1338,7 +1338,7 @@
       cards.push(`<div class="hp-card is-live bs"><div class="hp-ic">☠</div><div class="hp-body"><small>Světový boss · <b class="hp-live">ŘÁDÍ VE SVĚTĚ</b></small>
         <b class="hp-title">${esc(b.name)}</b><p>Souřadnice <b>X ${b.x}, Z ${b.z}</b> · ve hře <code>/bossi</code></p>
         <div class="hp-hp"><i style="width:${pct.toFixed(1)}%"></i><span>${b.hp} / ${b.max} ❤</span></div>${top ? `<ol class="hp-top">${top}</ol>` : ''}</div></div>`);
-    } else {
+    } else if (false) {
       cards.push(`<div class="hp-card bs"><div class="hp-ic">☠</div><div class="hp-body"><small>Světoví bossové</small><b class="hp-title">Objevují se náhodně ve světě</b>
         <p>Odpoledne a večer se u někoho z hráčů objeví boss a celý server se na něj vrhne. Top 3 podle poškození berou nejlepší odměny.${b.last ? ` Naposledy: <b>${esc(b.last.name)}</b>${b.last.winner ? `, nejvíc dal <b>${esc(b.last.winner)}</b>` : ''} (${ago(b.last.at)}).` : ''}</p></div></div>`);
     }
