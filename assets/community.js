@@ -1467,3 +1467,36 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
+
+/* =================== WYLVARION PASS (hlavní stránka) =================== */
+(() => {
+  const API = (typeof CONFIG !== 'undefined' && CONFIG.apiBase) || 'api';
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  async function build() {
+    const home = document.getElementById('panel-home');
+    const anchor = document.getElementById('hsPlay') || document.getElementById('hsStart');
+    if (!home || !anchor) { setTimeout(build, 900); return; }
+    if (document.getElementById('hsPass')) return;
+    let d;
+    try { d = await (await fetch(`${API}/pass.php`)).json(); } catch (e) { return; }
+    if (!d.ok || !d.pass) return;
+    const P = d.pass, per = P.xpPerLevel || 1500;
+    const end = P.end ? new Date(P.end + 'T23:59:59') : null;
+    const days = end ? Math.max(0, Math.ceil((end - new Date()) / 86400000)) : null;
+    const top = (P.top || []).filter((x) => x.xp > 0).slice(0, 10).map((x, i) => `<li><span>${i + 1}.</span><img src="https://mc-heads.net/avatar/${encodeURIComponent(x.n)}/24" alt="" loading="lazy">${esc(x.n)}<em>úr. ${Math.min(P.maxLevel, Math.floor(x.xp / per))}</em></li>`).join('');
+    const chs = (l) => (l || []).map((c) => `<li>${esc(c.name)}</li>`).join('');
+    const track = (P.levels || []).map((l) => `<div class="ps-lv${l.l % 10 === 0 ? ' is-big' : ''}"><b>${l.l}</b><div class="ps-free" title="Free">${esc(l.free)}</div><div class="ps-prem" title="Premium">${esc(l.prem)}</div></div>`).join('');
+    const sec = document.createElement('div');
+    sec.id = 'hsPass';
+    sec.className = 'wrap home-section ps-wrap';
+    sec.innerHTML = `<div class="ps-head"><div><div class="eyebrow">Sezónní pass</div><h2>Wylvarion Pass <span>· ${esc(P.season)}</span></h2>
+        <p>Plň denní a týdenní výzvy, sbírej XP a odemykej odměny na ${P.maxLevel} úrovních. Free řada je pro všechny, Premium přidává gemy, Master klíče, Glacial VIP a odznak ❄.${days !== null ? ` Sezóna končí za <b>${days} dní</b>.` : ''} Ve hře: <code>/pass</code></p></div></div>
+      <div class="ps-grid">
+        <div class="ps-box"><small>☀ Dnešní výzvy</small><ul class="ps-ch">${chs(P.daily)}</ul><small>🗓 Výzvy tohoto týdne</small><ul class="ps-ch">${chs(P.weekly)}</ul></div>
+        <div class="ps-box"><small>🏆 Nejvyšší úrovně</small><ol class="ps-top">${top || '<li>Sezóna právě začala – buď první!</li>'}</ol></div>
+      </div>
+      <div class="ps-track-wrap"><div class="ps-legend"><span class="f">FREE</span><span class="p">PREMIUM</span></div><div class="ps-track">${track}</div></div>`;
+    anchor.parentNode.insertBefore(sec, anchor.nextSibling);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
+})();

@@ -144,5 +144,19 @@ if ($action === 'extras') {
     store_save('extras', $data);
     exit('ok');
 }
+if ($action === 'pass') {
+    // WylPass: sezóna, výzvy dne/týdne, žebříček, odměny úrovní
+    $top = [];
+    foreach (array_slice((array)($in['top'] ?? []), 0, 50) as $r) $top[] = ['n' => substr((string)($r['n'] ?? ''), 0, 20), 'xp' => (int)($r['xp'] ?? 0)];
+    $ch = function ($l) { $o = []; foreach (array_slice((array)$l, 0, 10) as $c) $o[] = ['name' => mb_substr(strip_tags((string)($c['name'] ?? '')), 0, 80), 'icon' => preg_replace('/[^a-z_]/', '', (string)($c['icon'] ?? ''))]; return $o; };
+    $lv = [];
+    foreach (array_slice((array)($in['levels'] ?? []), 0, 100) as $l) $lv[] = ['l' => (int)($l['l'] ?? 0), 'free' => mb_substr(strip_tags((string)($l['free'] ?? '')), 0, 160), 'prem' => mb_substr(strip_tags((string)($l['prem'] ?? '')), 0, 160)];
+    store_save('pass', [
+        'season' => mb_substr((string)($in['season'] ?? ''), 0, 60), 'id' => substr((string)($in['id'] ?? ''), 0, 40),
+        'end' => substr((string)($in['end'] ?? ''), 0, 10), 'maxLevel' => (int)($in['maxLevel'] ?? 50), 'xpPerLevel' => max(1, (int)($in['xpPerLevel'] ?? 1500)),
+        'top' => $top, 'daily' => $ch($in['daily'] ?? []), 'weekly' => $ch($in['weekly'] ?? []), 'levels' => $lv, 'at' => time(),
+    ]);
+    exit('ok');
+}
 http_response_code(400);
 exit('unknown');
