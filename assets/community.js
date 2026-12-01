@@ -1640,8 +1640,8 @@
 
 /* =================== WYLVARION PASS PREMIUM v obchodě =================== */
 (() => {
-  const XMAS = [{ id: 'key_vanoce', name: 'VÁNOČNÍ klíč', czk: 150, eur: 6.17, color: '#e8323c', icon: 'assets/wylvarion-crest.png', desc: 'Vánoční bedna' },
-    { id: 'key_vanoce_5', name: 'VÁNOČNÍ klíč ×5', czk: 600, eur: 24.69, color: '#e8323c', icon: 'assets/wylvarion-crest.png', desc: 'Vánoční bedna' }];
+  const XMAS = [{ id: 'key_vanoce', name: 'VÁNOČNÍ klíč', czk: 300, eur: 12.36, color: '#e8323c', icon: 'assets/wylvarion-crest.png', desc: 'Vánoční bedna' },
+    { id: 'key_vanoce_8', name: 'VÁNOČNÍ klíč ×8', czk: 2160, eur: 89.00, color: '#e8323c', icon: 'assets/wylvarion-crest.png', desc: 'Vánoční bedna' }];
   const PASS = { id: 'pass_premium', name: 'Wylvarion Pass PREMIUM', czk: 249, eur: 9.99, color: '#ffd54a', icon: 'assets/wylvarion-crest.png', desc: 'Zimní sezóna' };
   const mc = (n) => (typeof MC !== 'undefined' && MC[n]) || '';
   const price = () => { try { return typeof fmtPrice === 'function' ? fmtPrice(PASS) : `${PASS.czk} Kč`; } catch (e) { return `${PASS.czk} Kč`; } };
