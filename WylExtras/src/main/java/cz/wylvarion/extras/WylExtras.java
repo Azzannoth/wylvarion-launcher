@@ -1,0 +1,217 @@
+package cz.wylvarion.extras;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import org.bukkit.Bukkit;
+import org.bukkit.World;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.File;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.ZoneId;
+import java.util.*;
+
+public final class WylExtras extends JavaPlugin implements Listener {
+    public static final ZoneId PRAGUE = ZoneId.of("Europe/Prague");
+    public static final MiniMessage MM = MiniMessage.miniMessage();
+
+    private YamlConfiguration data;
+    private File dataFile;
+    Treasure treasure;
+    WorldBoss boss;
+    CursedMoon moon;
+
+    private HttpClient http;
+    private String webUrl, webSecret;
+    private volatile boolean webDirty = true;
+
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
+        dataFile = new File(getDataFolder(), "data.yml");
+        data = YamlConfiguration.loadConfiguration(dataFile);
+        http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+        loadWeb();
+        treasure = new Treasure(this);
+        boss = new WorldBoss(this);
+        moon = new CursedMoon(this);
+        Bukkit.getPluginManager().registerEvents(this, this);
+        Bukkit.getPluginManager().registerEvents(treasure, this);
+        Bukkit.getPluginManager().registerEvents(boss, this);
+        Bukkit.getPluginManager().registerEvents(moon, this);
+        treasure.start();
+        boss.start();
+        moon.start();
+        int iv = Math.max(20, getConfig().getInt("web.interval-seconds", 60));
+        Bukkit.getScheduler().runTaskTimer(this, () -> { webDirty = true; }, 20L * iv, 20L * iv);
+        Bukkit.getScheduler().runTaskTimer(this, this::flushWeb, 100L, 100L);
+        getLogger().info("WylExtras zapnut (poklad, světoví bossové, Prokletý měsíc, kolo štěstí).");
+    }
+
+    @Override
+    public void onDisable() {
+        if (boss != null) boss.shutdown();
+        if (moon != null) moon.shutdown();
+        if (treasure != null) treasure.shutdown();
+        saveData();
+    }
+
+    // ---------- helpers ----------
+    public World world() {
+        World w = Bukkit.getWorld(getConfig().getString("world", "world"));
+        return w != null ? w : Bukkit.getWorlds().get(0);
+    }
+
+    public YamlConfiguration data() { return data; }
+
+    public void saveData() {
+        try { data.save(dataFile); } catch (Exception e) { getLogger().warning("data.yml: " + e.getMessage()); }
+    }
+
+    public Component msg(String mini) {
+        return MM.deserialize(getConfig().getString("prefix", "") + mini);
+    }
+
+    public void broadcast(String mini) {
+        Component c = msg(mini);
+        for (Player p : Bukkit.getOnlinePlayers()) p.sendMessage(c);
+        Bukkit.getConsoleSender().sendMessage(c);
+    }
+
+    public void runRewards(List<String> cmds, String player) {
+        if (cmds == null) return;
+        for (String c : cmds) {
+            String cmd = c.replace("%player%", player);
+            try { Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd); }
+            catch (Exception e) { getLogger().warning("Příkaz odměny selhal: " + cmd + " – " + e.getMessage()); }
+        }
+    }
+
+    public int onlineIn(World w) {
+        int n = 0;
+        for (Player p : w.getPlayers()) if (!p.isDead() && p.getGameMode() != org.bukkit.GameMode.SPECTATOR) n++;
+        return n;
+    }
+
+    public void markWeb() { webDirty = true; }
+
+    // ---------- web ----------
+    private void loadWeb() {
+        webUrl = null; webSecret = null;
+        if (!getConfig().getBoolean("web.enabled", true)) return;
+        File f = new File(getDataFolder().getParentFile(), "WylWeb/config.yml");
+        if (!f.exists()) { getLogger().warning("WylWeb/config.yml nenalezen – web bez živých dat."); return; }
+        YamlConfiguration y = YamlConfiguration.loadConfiguration(f);
+        webUrl = y.getString("url", "https://wylvarion.cz/api/mc-sync.php");
+        webSecret = y.getString("secret", "");
+        if (webSecret == null || webSecret.length() < 24) { webUrl = null; getLogger().warning("WylWeb secret chybí – web bez živých dat."); }
+    }
+
+    private void flushWeb() {
+        if (!webDirty || webUrl == null) return;
+        webDirty = false;
+        JsonObject o = new JsonObject();
+        o.add("treasure", treasure.toJson());
+        o.add("boss", boss.toJson());
+        o.add("moon", moon.toJson());
+        o.addProperty("at", System.currentTimeMillis() / 1000);
+        String json = new Gson().toJson(o);
+        Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
+            try {
+                HttpRequest req = HttpRequest.newBuilder(URI.create(webUrl + "?action=extras"))
+                        .timeout(Duration.ofSeconds(15))
+                        .header("Content-Type", "application/json")
+                        .header("X-Wyl-Secret", webSecret)
+                        .header("User-Agent", "WylExtras/1.0")
+                        .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8)).build();
+                HttpResponse<String> r = http.send(req, HttpResponse.BodyHandlers.ofString());
+                if (r.statusCode() != 200) getLogger().fine("web extras HTTP " + r.statusCode());
+            } catch (Exception e) { getLogger().fine("web extras: " + e.getMessage()); }
+        });
+    }
+
+    // ---------- kolo štěstí: výdej (i offline) ----------
+    private void deliverWheel(String nick, String id) {
+        List<String> cmds = getConfig().getStringList("wheel." + id);
+        Player p = Bukkit.getPlayerExact(nick);
+        if (p != null) {
+            runRewards(cmds, p.getName());
+            p.sendMessage(msg("<#ffd54a>🎡 Výhra z kola štěstí na webu ti byla připsána!"));
+        } else {
+            List<String> q = new ArrayList<>(data.getStringList("pending." + nick.toLowerCase(Locale.ROOT)));
+            q.add(id);
+            data.set("pending." + nick.toLowerCase(Locale.ROOT), q);
+            saveData();
+        }
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent e) {
+        Player p = e.getPlayer();
+        String key = "pending." + p.getName().toLowerCase(Locale.ROOT);
+        List<String> q = data.getStringList(key);
+        if (q.isEmpty()) return;
+        data.set(key, null);
+        saveData();
+        Bukkit.getScheduler().runTaskLater(this, () -> {
+            if (!p.isOnline()) { data.set(key, q); saveData(); return; }
+            for (String id : q) runRewards(getConfig().getStringList("wheel." + id), p.getName());
+            p.sendMessage(msg("<#ffd54a>🎡 Připsali jsme ti výhry z kola štěstí na webu (" + q.size() + "×)."));
+        }, 60L);
+    }
+
+    // ---------- příkazy ----------
+    @Override
+    public boolean onCommand(CommandSender s, Command cmd, String label, String[] a) {
+        String n = cmd.getName().toLowerCase(Locale.ROOT);
+        boolean admin = s.hasPermission("wylextras.admin");
+        switch (n) {
+            case "poklad": return treasure.command(s, a, admin);
+            case "bossi": return boss.command(s, a, admin);
+            case "mesic": return moon.command(s, a, admin);
+            case "wx": {
+                if (!admin) { s.sendMessage(msg("<red>Na tohle nemáš oprávnění.")); return true; }
+                if (a.length >= 3 && a[0].equalsIgnoreCase("deliver")) {
+                    if (!getConfig().isList("wheel." + a[2])) { s.sendMessage("Neznámá výhra: " + a[2]); return true; }
+                    deliverWheel(a[1], a[2]);
+                    s.sendMessage("OK deliver " + a[1] + " " + a[2]);
+                    return true;
+                }
+                if (a.length >= 1 && a[0].equalsIgnoreCase("reload")) {
+                    reloadConfig(); loadWeb(); boss.reload(); webDirty = true;
+                    s.sendMessage(msg("<green>WylExtras config načten."));
+                    return true;
+                }
+                s.sendMessage(msg("<gray>Poklad: " + treasure.status() + " | Boss: " + boss.status() + " | Měsíc: " + moon.status()));
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public List<String> onTabComplete(CommandSender s, Command cmd, String alias, String[] a) {
+        if (!s.hasPermission("wylextras.admin") || a.length != 1) return Collections.emptyList();
+        switch (cmd.getName().toLowerCase(Locale.ROOT)) {
+            case "poklad": return List.of("start", "stop", "tp");
+            case "bossi": return List.of("spawn", "stop");
+            case "mesic": return List.of("start", "stop");
+            case "wx": return List.of("reload", "deliver", "status");
+        }
+        return Collections.emptyList();
+    }
+}

@@ -1,0 +1,95 @@
+# WylExtras – Lov na poklad, Světoví bossové, Prokletý měsíc, Kolo štěstí (web)
+# Příkazy odměn se spouští z konzole, %player% = nick hráče.
+
+prefix: '<gradient:#5BC8FF:#c084fc><b>Wylvarion</b></gradient> <dark_gray>»</dark_gray> '
+world: world
+
+# Propojení s webem (url a secret se berou z plugins/WylWeb/config.yml)
+web:
+  enabled: true
+  interval-seconds: 60
+
+# ---------------- LOV NA POKLAD ----------------
+treasure:
+  enabled: true
+  # kdy začne automaticky (den v týdnu + čas, Europe/Prague)
+  schedule:
+    - 'SUN 18:30'
+    - 'TUE 19:00'
+  min-radius: 700        # od spawnu světa
+  max-radius: 2600
+  hint-every-minutes: 6
+  max-minutes: 120       # pak poklad zmizí
+  min-players: 3         # automatický start jen když je online aspoň tolik hráčů
+  rewards:
+    - 'eco give %player% 20000'
+    - 'gems give %player% 40'
+    - 'phoenixc giveKey master %player% 1'
+    - 'phoenixc giveKey mystic %player% 1'
+  reward-text: '20 000 $, 40 gemů, Master klíč a Mystic klíč'
+
+# ---------------- SVĚTOVÍ BOSSOVÉ ----------------
+worldboss:
+  enabled: true
+  interval-minutes-min: 150
+  interval-minutes-max: 240
+  active-hours: [15, 23]   # od–do (hodina, včetně), Europe/Prague
+  min-players: 3           # v herním světě
+  despawn-minutes: 30
+  distance-min: 140        # jak daleko od náhodného hráče se objeví
+  distance-max: 240
+  min-damage-percent: 3    # kolik % HP musí hráč ubrat, aby dostal odměnu za účast
+  bosses:
+    - mob: fenrir
+      name: '<#9fb4c8><b>Fenrir</b>'
+      health: 4000
+    - mob: ignevar
+      name: '<#ff6a3d><b>Ignevar</b>'
+      health: 4500
+    - mob: Maiden_of_Bloodlust
+      name: '<#d81f35><b>Panna krvežíznivosti</b>'
+      health: 5000
+    - mob: dreshtark
+      name: '<#8fd14f><b>Dreshtark</b>'
+      health: 3500
+    - mob: sintiaMob
+      name: '<#c084fc><b>Sintia</b>'
+      health: 3500
+  rewards:
+    top1: ['eco give %player% 15000', 'gems give %player% 25', 'phoenixc giveKey master %player% 1']
+    top2: ['eco give %player% 10000', 'gems give %player% 15', 'phoenixc giveKey mystic %player% 1']
+    top3: ['eco give %player% 6000', 'gems give %player% 10', 'phoenixc giveKey vote %player% 2']
+    participant: ['eco give %player% 2000', 'phoenixc giveKey vote %player% 1']
+
+# ---------------- PROKLETÝ MĚSÍC ----------------
+moon:
+  enabled: true
+  chance-percent: 15        # šance každou noc
+  min-days-between: 3       # nejdřív za kolik herních dní znovu
+  guarantee-days: 10        # nejpozději za kolik herních nocí přijde určitě
+  min-players: 2
+  health-multiplier: 1.6
+  damage-multiplier: 1.4
+  extra-spawn-percent: 35   # šance, že s prokletým mobem přijde další
+  quests:
+    15: ['eco give %player% 1500', 'phoenixc giveKey vote %player% 1']
+    40: ['eco give %player% 4000', 'gems give %player% 5']
+    80: ['eco give %player% 8000', 'phoenixc giveKey mystic %player% 1']
+  survive:
+    min-kills: 15
+    rewards: ['gems give %player% 10']
+
+# ---------------- KOLO ŠTĚSTÍ (web) ----------------
+# web zavolá přes RCON: wx deliver <nick> <id>  – offline hráč dostane výhru po připojení
+wheel:
+  money500: ['eco give %player% 500']
+  money1500: ['eco give %player% 1500']
+  money5000: ['eco give %player% 5000']
+  xp: ['give %player% experience_bottle 16']
+  vote1: ['phoenixc giveKey vote %player% 1']
+  vote2: ['phoenixc giveKey vote %player% 2']
+  mystic: ['phoenixc giveKey mystic %player% 1']
+  gems5: ['gems give %player% 5']
+  gems15: ['gems give %player% 15']
+  gems50: ['gems give %player% 50']
+  master: ['phoenixc giveKey master %player% 1']

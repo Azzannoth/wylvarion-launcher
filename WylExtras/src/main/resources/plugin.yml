@@ -1,0 +1,26 @@
+name: WylExtras
+version: '1.0.0'
+main: cz.wylvarion.extras.WylExtras
+api-version: '1.21'
+author: Wylvarion
+description: Lov na poklad, světoví bossové, Prokletý měsíc a výhry z kola štěstí na webu
+softdepend: [MythicMobs, WylWeb]
+commands:
+  poklad:
+    description: Lov na poklad – nápovědy
+    usage: /poklad [start|stop|tp]
+    aliases: [treasure, lovnapoklad]
+  bossi:
+    description: Světový boss – kde je
+    usage: /bossi [spawn [mob]|stop]
+    aliases: [svetovyboss, worldboss]
+  mesic:
+    description: Prokletý měsíc
+    usage: /mesic [start|stop]
+    aliases: [prokletymesic, krvavymesic]
+  wx:
+    description: WylExtras admin
+    usage: /wx <reload|deliver|status>
+permissions:
+  wylextras.admin:
+    default: op
