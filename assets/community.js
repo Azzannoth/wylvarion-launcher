@@ -1681,3 +1681,139 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
+
+/* =================== TRH: Aukce (/ah) + Burza surovin (/invest) =================== */
+(() => {
+  const API = (typeof CONFIG !== 'undefined' && CONFIG.apiBase) || 'api';
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const mc = (n) => (typeof MC !== 'undefined' && MC[n]) || '';
+  const money = (n) => Number(n || 0).toLocaleString('cs-CZ', { maximumFractionDigits: 2 }) + ' $';
+  const left = (t) => { const s = Math.max(0, t - Date.now() / 1000); const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60); return d ? `${d} d ${h} h` : h ? `${h} h ${m} min` : `${m} min`; };
+  const ench = (e) => { const [k, l] = String(e).split(' '); const CZ = { sharpness: 'Ostrost', protection: 'Ochrana', efficiency: 'Efektivita', unbreaking: 'Nezničitelnost', mending: 'Oprava', fortune: 'Štěstí', looting: 'Kořist', silk_touch: 'Hedvábný dotek', power: 'Síla', feather_falling: 'Pírko', fire_aspect: 'Žár' }; return `${CZ[k] || k.replace(/_/g, ' ')} ${l || ''}`; };
+  let D = null, q = '', sort = 'new', tab = 'aukce';
+
+  function setup() {
+    const main = document.querySelector('main');
+    if (!main) return false;
+    if (document.getElementById('panel-trh')) return true;
+    try { if (typeof PANEL_NAMES !== 'undefined' && !PANEL_NAMES.includes('trh')) PANEL_NAMES.push('trh'); } catch (e) { /* nic */ }
+    const sec = document.createElement('section');
+    sec.className = 'panel'; sec.dataset.panel = 'trh'; sec.id = 'panel-trh'; sec.hidden = true;
+    sec.innerHTML = `<div class="wrap section-head"><div class="eyebrow">Ekonomika</div><h2>Trh a burza</h2>
+        <p>Co se právě prodává v aukci <code>/ah</code> a jak se hýbou ceny surovin na burze <code>/invest</code>. Data se obnovují každé 2 minuty.</p></div>
+      <div class="wrap ak-tabs"><button type="button" data-tr="aukce" class="is-on"><span class="ak-ic"><img src="${mc('gold_ingot')}" alt=""></span>Aukce</button>
+        <button type="button" data-tr="burza"><span class="ak-ic"><img src="${mc('diamond')}" alt=""></span>Burza surovin</button></div>
+      <div class="wrap" data-trp="aukce"><div class="tr-bar"><input type="search" id="trQ" placeholder="Hledat předmět, enchant nebo prodejce…"><select id="trSort"><option value="new">Nejnovější</option><option value="cheap">Nejlevnější</option><option value="exp">Nejdražší</option><option value="end">Brzy končí</option></select></div>
+        <div class="tr-layout"><div class="tr-list" id="trList"><p class="ak-load">Načítám…</p></div><aside class="tr-side" id="trAlerts"></aside></div></div>
+      <div class="wrap" data-trp="burza" hidden><div class="bz-grid" id="bzGrid"></div></div>`;
+    main.appendChild(sec);
+    sec.querySelectorAll('[data-tr]').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tr)));
+    sec.querySelector('#trQ').addEventListener('input', (e) => { q = e.target.value; renderList(); });
+    sec.querySelector('#trSort').addEventListener('change', (e) => { sort = e.target.value; renderList(); });
+    const menu = document.querySelector('#navLinks .nav-group .nav-menu');
+    if (menu && !menu.querySelector('[data-tab-link="trh"]')) {
+      const b = document.createElement('button');
+      b.className = 'nav-link nav-sub'; b.dataset.tabLink = 'trh';
+      b.innerHTML = `<span class="nav-ic"><span class="mci"><img src="${mc('emerald')}" alt="" width="16" height="16"></span></span><span><b>Trh a burza</b><small>Aukce /ah a ceny surovin</small></span>`;
+      b.addEventListener('click', () => { if (typeof showPanel === 'function') showPanel('trh'); });
+      const ak = menu.querySelector('[data-tab-link="akce"]');
+      menu.insertBefore(b, ak ? ak.nextSibling : menu.children[1] || null);
+    }
+    const navUrl = ((performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {}).name || '';
+    if ((location.hash === '#trh' || /#trh$/.test(navUrl)) && typeof showPanel === 'function') setTimeout(() => showPanel('trh'), 60);
+    return true;
+  }
+  function setTab(t) {
+    tab = t;
+    document.querySelectorAll('#panel-trh [data-tr]').forEach((b) => b.classList.toggle('is-on', b.dataset.tr === t));
+    document.querySelectorAll('#panel-trh [data-trp]').forEach((p) => { p.hidden = p.dataset.trp !== t; });
+  }
+
+  function icon(a) {
+    const src = mc(a.material) || mc(a.material.replace(/_block$/, '')) || '';
+    return src ? `<img src="${src}" alt="">` : `<span class="tr-letter">${esc((a.name || '?').charAt(0))}</span>`;
+  }
+  function renderList() {
+    const box = document.getElementById('trList');
+    if (!box || !D) return;
+    const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const nq = norm(q);
+    let l = (D.auctions || []).filter((a) => !nq || norm(`${a.name} ${a.material.replace(/_/g, ' ')} ${(a.ench || []).join(' ')} ${(a.ench || []).map(ench).join(' ')} ${a.seller}`).includes(nq));
+    l.sort(sort === 'cheap' ? (a, b) => a.price - b.price : sort === 'exp' ? (a, b) => b.price - a.price : sort === 'end' ? (a, b) => a.expires - b.expires : (a, b) => b.created - a.created);
+    if (!l.length) { box.innerHTML = `<p class="ak-load">${(D.auctions || []).length ? 'Nic takového se teď neprodává.' : 'V aukci teď nic není. Prodej něco přes <code>/ah sell &lt;cena&gt;</code>!'}</p>`; return; }
+    box.innerHTML = l.map((a) => `<div class="tr-card${a.custom ? ' is-custom' : ''}"><span class="mw-sq">${icon(a)}${a.amount > 1 ? `<i>${a.amount}</i>` : ''}</span>
+        <div class="tr-info"><b>${esc(a.name)}</b>${(a.ench || []).length ? `<small class="tr-ench">${a.ench.slice(0, 4).map((e) => esc(ench(e))).join(' · ')}${a.ench.length > 4 ? ' …' : ''}</small>` : ''}
+        <small>prodává <img src="https://mc-heads.net/avatar/${encodeURIComponent(a.seller)}/16" alt="" loading="lazy"> ${esc(a.seller)} · končí za ${left(a.expires)}</small></div>
+        <div class="tr-price">${money(a.price)}${a.amount > 1 ? `<small>${money(Math.round(a.price / a.amount))}/ks</small>` : ''}</div></div>`).join('');
+  }
+  function renderAlerts() {
+    const box = document.getElementById('trAlerts');
+    if (!box || !D) return;
+    if (!D.nick) {
+      box.innerHTML = `<h3>🔔 Upozornění</h3><p>Nastav si, co hledáš (třeba „elytra“ nebo „Oprava“), a jakmile to někdo dá do aukce, napíše ti to hra i web.</p><button type="button" class="mw-btn" data-tr-login>Přihlásit Minecraft účtem</button>`;
+      box.querySelector('[data-tr-login]').addEventListener('click', () => window.openMcLogin && window.openMcLogin());
+      return;
+    }
+    const al = (D.alerts || []).map((a, i) => `<li><b>${esc(a.q)}</b>${a.max ? ` <small>do ${money(a.max)}</small>` : ''}<button type="button" data-del="${i}" title="Smazat">✕</button></li>`).join('');
+    const notes = (D.notes || []).slice(0, 6).map((n) => `<li>${esc(n.text)}</li>`).join('');
+    box.innerHTML = `<h3>🔔 Moje upozornění</h3>
+      <form class="tr-form"><input name="q" placeholder="Co hledáš? (např. elytra)" maxlength="40" required><input name="max" type="number" min="0" placeholder="Max. cena (nepovinné)"><button type="submit" class="mw-btn">Přidat</button></form>
+      <ul class="tr-alerts">${al || '<li class="mw-none">Zatím žádné.</li>'}</ul>
+      ${notes ? `<h4>Poslední shody</h4><ul class="tr-notes">${notes}</ul>` : ''}`;
+    box.querySelector('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      await post({ action: 'add', q: f.get('q'), max: +f.get('max') || 0 });
+    });
+    box.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => post({ action: 'del', i: +b.dataset.del })));
+  }
+  async function post(body) {
+    try {
+      const r = await (await fetch(`${API}/market.php`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();
+      if (!r.ok) { alertMsg(r.error); return; }
+      D = r; renderAlerts();
+    } catch (e) { alertMsg('Spojení selhalo.'); }
+  }
+  function alertMsg(t) { const b = document.getElementById('trAlerts'); if (b) { const p = document.createElement('p'); p.className = 'mw-err'; p.textContent = t; b.appendChild(p); setTimeout(() => p.remove(), 4000); } }
+
+  function chart(points, min, max) {
+    const W = 320, H = 110, P = 6;
+    if (!points || points.length < 2) return `<svg viewBox="0 0 ${W} ${H}" class="bz-svg"><text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="#9aa">Graf se plní, chvilku strpení…</text></svg>`;
+    const t0 = points[0][0], t1 = points[points.length - 1][0] || t0 + 1;
+    const lo = Math.min(min || Infinity, ...points.map((p) => p[1])), hi = Math.max(max || 0, ...points.map((p) => p[1]));
+    const x = (t) => P + ((t - t0) / Math.max(1, t1 - t0)) * (W - 2 * P), y = (v) => H - P - ((v - lo) / Math.max(0.0001, hi - lo)) * (H - 2 * P);
+    const d = points.map((p, i) => `${i ? 'L' : 'M'}${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' ');
+    const up = points[points.length - 1][1] >= points[0][1];
+    const col = up ? '#36f397' : '#ff5577';
+    return `<svg viewBox="0 0 ${W} ${H}" class="bz-svg" preserveAspectRatio="none"><defs><linearGradient id="g${col.slice(1)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".35"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+      <path d="${d} L${x(t1).toFixed(1)},${H - P} L${x(t0).toFixed(1)},${H - P} Z" fill="url(#g${col.slice(1)})"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/></svg>`;
+  }
+  function renderBurza() {
+    const box = document.getElementById('bzGrid');
+    if (!box || !D) return;
+    const ids = Object.keys(D.prices || {});
+    if (!ids.length) { box.innerHTML = '<p class="ak-load">Burza zatím nemá data.</p>'; return; }
+    const now = Date.now() / 1000;
+    box.innerHTML = ids.map((id) => {
+      const p = D.prices[id], r = (D.resources || {})[id] || {}, h = (D.history || {})[id] || [];
+      const week = h.filter((x) => x[0] > now - 7 * 86400);
+      const day = h.filter((x) => x[0] > now - 86400);
+      const ref = day.length ? day[0][1] : (h.length ? h[0][1] : p.price);
+      const ch = ref ? ((p.price - ref) / ref) * 100 : 0;
+      return `<div class="bz-card"><div class="bz-top"><span class="mw-sq"><img src="${mc(r.material || id) || mc('gold_ingot')}" alt=""></span><div><b>${esc(r.name || id)}</b><small>za kus</small></div>
+          <div class="bz-price">${money(p.price)}<small class="${ch >= 0 ? 'up' : 'down'}">${ch >= 0 ? '▲' : '▼'} ${Math.abs(ch).toFixed(1)} % za 24 h</small></div></div>
+        ${chart(week.length > 1 ? week : h, r.min, r.max)}
+        <div class="bz-foot"><span>min ${money(r.min)}</span><span>7 dní</span><span>max ${money(r.max)}</span></div></div>`;
+    }).join('') + `<p class="bz-note">Ceny se mění každou hodinu. Nakupuješ a prodáváš ve hře přes <code>/invest</code> – kup levně, prodej draze!</p>`;
+  }
+  async function load() {
+    try { D = await (await fetch(`${API}/market.php`, { credentials: 'same-origin' })).json(); } catch (e) { return; }
+    renderList(); renderAlerts(); renderBurza();
+  }
+  function start() {
+    if (!setup()) { setTimeout(start, 600); return; }
+    load();
+    setInterval(load, 120000);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();

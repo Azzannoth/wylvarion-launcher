@@ -158,5 +158,58 @@ if ($action === 'pass') {
     ]);
     exit('ok');
 }
+if ($action === 'market') {
+    // WylMarket: aukce z /ah a ceny burzy (/invest) z RealmCore
+    $txt = fn($v, $n) => mb_substr(strip_tags((string)$v), 0, $n);
+    $auctions = [];
+    foreach (array_slice((array)($in['auctions'] ?? []), 0, 500) as $a) {
+        $ench = [];
+        foreach (array_slice((array)($a['ench'] ?? []), 0, 12) as $e) $ench[] = $txt($e, 40);
+        $auctions[] = ['id' => (int)($a['id'] ?? 0), 'seller' => $txt($a['seller'] ?? '', 20), 'price' => (int)($a['price'] ?? 0),
+            'created' => (int)($a['created'] ?? 0), 'expires' => (int)($a['expires'] ?? 0), 'material' => preg_replace('/[^a-z0-9_]/', '', (string)($a['material'] ?? '')),
+            'amount' => (int)($a['amount'] ?? 1), 'name' => $txt($a['name'] ?? '', 60), 'custom' => !empty($a['custom']), 'ench' => $ench];
+    }
+    $prices = [];
+    foreach (array_slice((array)($in['prices'] ?? []), 0, 50) as $p) $prices[preg_replace('/[^a-z0-9_]/', '', (string)($p['id'] ?? ''))] = ['price' => (float)($p['price'] ?? 0), 'updated' => (int)($p['updated'] ?? 0)];
+    $res = [];
+    foreach ((array)($in['resources'] ?? []) as $k => $r) $res[preg_replace('/[^a-z0-9_]/', '', (string)$k)] = ['name' => $txt($r['name'] ?? $k, 40), 'material' => preg_replace('/[^a-z0-9_]/', '', (string)($r['material'] ?? '')), 'min' => (float)($r['min'] ?? 0), 'max' => (float)($r['max'] ?? 0)];
+    $prev = store_load('market');
+    $prevIds = array_flip(array_map(fn($a) => $a['id'], $prev['auctions'] ?? []));
+    store_save('market', ['auctions' => $auctions, 'prices' => $prices, 'resources' => $res, 'at' => time()]);
+    // historie cen burzy (bod při změně nebo nejméně jednou za hodinu)
+    store_update('markethist', function (&$h) use ($prices) {
+        foreach ($prices as $id => $p) {
+            $l = $h[$id] ?? [];
+            $last = end($l);
+            if (!$last || $last[1] != $p['price'] || $last[0] < time() - 3500) $l[] = [time(), $p['price']];
+            $h[$id] = array_slice($l, -1500);
+        }
+    });
+    // upozornění na nové nabídky
+    $notify = [];
+    if ($prevIds) {
+        $alerts = store_load('marketalerts');
+        $norm = function ($s) { $s = mb_strtolower((string)$s); $t = @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $s); return $t !== false ? $t : $s; };
+        $notes = [];
+        foreach ($auctions as $a) {
+            if (isset($prevIds[$a['id']])) continue;
+            $hay = $norm($a['name'] . ' ' . str_replace('_', ' ', $a['material']) . ' ' . implode(' ', $a['ench']));
+            foreach ($alerts as $nick => $list) {
+                if (strtolower($nick) === strtolower($a['seller'])) continue;
+                foreach ((array)$list as $al) {
+                    if (($al['q'] ?? '') === '' || strpos($hay, $norm($al['q'])) === false) continue;
+                    if (!empty($al['max']) && $a['price'] > $al['max']) continue;
+                    $text = sprintf('Nová nabídka „%s“%s za %s $ od %s', $a['name'], $a['amount'] > 1 ? ' ×' . $a['amount'] : '', number_format($a['price'], 0, ',', ' '), $a['seller']);
+                    $notify[] = ['nick' => $nick, 'text' => $text];
+                    $notes[$nick][] = ['t' => time(), 'text' => $text, 'id' => $a['id']];
+                    break;
+                }
+            }
+        }
+        if ($notes) store_update('marketnotes', function (&$n) use ($notes) { foreach ($notes as $nick => $l) $n[$nick] = array_slice(array_merge(array_reverse($l), $n[$nick] ?? []), 0, 20); });
+    }
+    header('Content-Type: application/json; charset=utf-8');
+    exit(json_encode(['ok' => true, 'notify' => array_slice($notify, 0, 50)], JSON_UNESCAPED_UNICODE));
+}
 http_response_code(400);
 exit('unknown');
