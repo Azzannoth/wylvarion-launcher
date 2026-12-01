@@ -1634,3 +1634,47 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
+
+/* =================== WYLVARION PASS PREMIUM v obchodě =================== */
+(() => {
+  const PASS = { id: 'pass_premium', name: 'Wylvarion Pass PREMIUM', czk: 249, eur: 9.99, color: '#ffd54a', icon: 'assets/wylvarion-crest.png', desc: 'Zimní sezóna' };
+  const mc = (n) => (typeof MC !== 'undefined' && MC[n]) || '';
+  const price = () => { try { return typeof fmtPrice === 'function' ? fmtPrice(PASS) : `${PASS.czk} Kč`; } catch (e) { return `${PASS.czk} Kč`; } };
+  function shopCard() {
+    const tab = document.getElementById('shop-tab-keys');
+    const keyMount = document.getElementById('keyMount');
+    if (!tab || !keyMount || document.getElementById('passShopCard')) return !!tab;
+    const head = keyMount.previousElementSibling && keyMount.previousElementSibling.classList.contains('product-section-head') ? keyMount.previousElementSibling : keyMount;
+    const box = document.createElement('div');
+    box.id = 'passShopCard'; box.className = 'pass-shop';
+    box.innerHTML = `<div class="pass-shop-l"><span class="pass-shop-ic"><img src="${mc('nether_star')}" alt=""></span>
+        <div><small>Nové · Zimní sezóna</small><h3>Wylvarion Pass <b>★ PREMIUM</b></h3>
+        <p>Odemkne zlatou řadu odměn ve <code>/pass</code> na celou sezónu – i zpětně za úrovně, které už máš.</p>
+        <ul><li>20+ Master klíčů a Glacial klíče</li><li>4 spawnery, Elytra, Totemy</li><li>Glacial VIP celkem 51 dní + aura Ledová Vánice</li><li>Odznak ❄ za nickem navždy (úroveň 50)</li></ul></div></div>
+      <div class="pass-shop-r"><div class="pass-shop-price">${price()}</div><button class="btn btn-primary" data-pkg-id="pass_premium">Koupit Premium</button><small>Zapne se automaticky po zaplacení</small></div>`;
+    head.parentNode.insertBefore(box, head);
+    return true;
+  }
+  function start() {
+    try { if (typeof KEY_BUNDLES !== 'undefined' && !KEY_BUNDLES.some((k) => k.id === PASS.id)) KEY_BUNDLES.push(PASS); } catch (e) { /* nic */ }
+    if (!shopCard()) setTimeout(start, 800);
+    // tlačítko v záložce Pass
+    const t = setInterval(() => {
+      const box = document.querySelector('#akPass .ps-head');
+      if (!box) return;
+      clearInterval(t);
+      if (box.querySelector('.ps-buy')) return;
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn btn-primary ps-buy'; b.textContent = `★ Koupit Premium · ${PASS.czk} Kč`;
+      b.addEventListener('click', () => {
+        if (typeof showPanel === 'function') showPanel('shop');
+        setTimeout(() => {
+          document.querySelector('[data-shop-tab="keys"], [data-tab="keys"], [aria-controls="shop-tab-keys"]')?.click();
+          setTimeout(() => document.getElementById('passShopCard')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 250);
+        }, 150);
+      });
+      box.appendChild(b);
+    }, 700);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
