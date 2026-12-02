@@ -1901,6 +1901,8 @@
     <ul>
       <li>Vejce se líhne <strong>14 dní</strong> – i když nejsi online.</li>
       <li><strong>Pozor:</strong> vylíhne se jen <strong>5 % vajec</strong>. Ostatní prasknou a nic z nich nebude – drakonin je opravdu vzácný.</li>
+      <li><strong>0,5 % šance</strong>, že z vejce vyleze rovnou <strong>dospělý létající drakonin</strong> (mount)!</li>
+      <li>Drakonini se už <strong>nedají koupit</strong> v obchodě s mazlíčky – jen vylíhnout.</li>
       <li>Máš <strong>2 hnízda</strong>, VIP má 3.</li>
       <li>Vylíhne se <strong>Baby Drakonin</strong> v jedné z 8 barev: Fire, Forest, Water, Cloud, Poison a vzácné <strong>Volcanic, Night a Dark</strong>.</li>
       <li>Mazlíček se ti odemkne v <code>/pets</code>. Když už barvu máš, dostaneš 5 000 $ a 10 gemů.</li>
