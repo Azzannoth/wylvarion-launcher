@@ -1966,7 +1966,7 @@
 
   add('hlasovaci-questy', 'experience_bottle', 'Hlasovací questy', '100 questů za hlasování – každý milník dává peníze a Master klíče.', ['Ekonomika'], `
     <p>Za každý hlas na serverlistech se ti <strong>automaticky</strong> počítá postup ve <strong>100 hlasovacích questech</strong> (od 10 do 100 000 hlasů). Otevřeš je příkazem <code>/votequesty</code>.</p>
-    <ul><li>Každý milník dává <strong>peníze</strong> (8 $ za hlas) a <strong>Master klíče</strong> – čím vyšší milník, tím víc klíčů.</li><li>Hlasovat můžeš každé 2 hodiny – <a href="#vote">Hlasování</a>.</li></ul>`);
+    <ul><li>Každý milník dává <strong>peníze</strong> (4 $ za hlas) a každý druhý i <strong>Master klíče</strong> – čím vyšší milník, tím víc klíčů.</li><li>Hlasovat můžeš každé 2 hodiny – <a href="#vote">Hlasování</a>.</li></ul>`);
 
   add('trh-a-burza', 'emerald', 'Trh a burza', 'Aukce z /ah na webu s upozorněním a burza surovin s grafem cen.', ['Ekonomika'], `
     <p>Na webu v menu <strong>Hra → <a href="#trh">Trh a burza</a></strong> uvidíš:</p>
