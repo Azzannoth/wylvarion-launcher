@@ -37,7 +37,7 @@ public final class WylPets extends JavaPlugin implements Listener {
 
     YamlConfiguration data() { return data; }
     List<PetDef> defs() { return petDefs; }
-    void msgPublic(CommandSender s, String m) { msg(s, m); }
+    void msgPublic(CommandSender s, String m) { msgE(s, m); }
 
     @Override
     public void onEnable() {
@@ -58,6 +58,8 @@ public final class WylPets extends JavaPlugin implements Listener {
     private static long now() { return System.currentTimeMillis() / 1000; }
     private Component c(String s) { return MM.deserialize(s).decoration(TextDecoration.ITALIC, false); }
     private void msg(CommandSender s, String m) { s.sendMessage(MM.deserialize(getConfig().getString("prefix", "") + m)); }
+    private static final String EXP_PREFIX = "<gradient:#5bc8ff:#36f397><b>Expedice</b></gradient> <dark_gray>»</dark_gray> ";
+    private void msgE(CommandSender s, String m) { s.sendMessage(MM.deserialize(getConfig().getString("exp-prefix", EXP_PREFIX) + m)); }
 
     private ItemStack item(Material m, String name, List<String> lore, boolean glow) {
         ItemStack it = new ItemStack(m);
@@ -401,7 +403,7 @@ public final class WylPets extends JavaPlugin implements Listener {
             if (n >= own.size()) return;
             PetDef d = own.get(n);
             ConfigurationSection run = data.getConfigurationSection(base);
-            if (run != null && run.contains(key(d.id()))) { msg(p, "<gray>Tenhle mazlíček je už na výpravě."); return; }
+            if (run != null && run.contains(key(d.id()))) { msgE(p, "<gray>Tenhle mazlíček je už na výpravě."); return; }
             openExp(p, d.id(), 0);
             return;
         }
@@ -416,9 +418,9 @@ public final class WylPets extends JavaPlugin implements Listener {
         if (d == null || !p.hasPermission(d.perm())) return;
         String k = keys.get(idx);
         String err = startRun(p.getUniqueId(), d.id(), k, maxExp(p));
-        if (err != null) { msg(p, "<red>" + err); return; }
+        if (err != null) { msgE(p, "<red>" + err); return; }
         p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 0.8f);
-        msg(p, "<white>" + d.name() + " vyrazil na výpravu. Vrátí se za <#ffd54a>" + du.getInt(k + ".hours", 8) + " h</#ffd54a>.");
+        msgE(p, "<white>" + d.name() + " vyrazil na výpravu. Vrátí se za <#ffd54a>" + du.getInt(k + ".hours", 8) + " h</#ffd54a>.");
         openExp(p, null, 0);
     }
 
@@ -476,9 +478,9 @@ public final class WylPets extends JavaPlugin implements Listener {
             }
         }
         p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.7f, 1.2f);
-        msg(p, "<white>" + pet + " se vrátil a přinesl: <#ffd54a>" + String.join("<gray>, </gray>", got));
+        msgE(p, "<white>" + pet + " se vrátil a přinesl: <#ffd54a>" + String.join("<gray>, </gray>", got));
         if (rare) {
-            Component b = MM.deserialize(getConfig().getString("prefix", "") + "<#5bc8ff>" + p.getName() + "</#5bc8ff> <white>– mazlíček " + pet + " přinesl z výpravy vzácný nález! ✨");
+            Component b = MM.deserialize(getConfig().getString("exp-prefix", EXP_PREFIX) + "<#5bc8ff>" + p.getName() + "</#5bc8ff> <white>– mazlíček " + pet + " přinesl z výpravy vzácný nález! ✨");
             for (Player o : Bukkit.getOnlinePlayers()) o.sendMessage(b);
         }
         List<String> plain = new ArrayList<>();
