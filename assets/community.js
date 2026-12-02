@@ -1645,11 +1645,37 @@
   const PASS = { id: 'pass_premium', name: 'Wylvarion Pass PREMIUM', czk: 249, eur: 9.99, color: '#ffd54a', icon: 'assets/wylvarion-crest.png', desc: 'Zimní sezóna' };
   const mc = (n) => (typeof MC !== 'undefined' && MC[n]) || '';
   const price = () => { try { return typeof fmtPrice === 'function' ? fmtPrice(PASS) : `${PASS.czk} Kč`; } catch (e) { return `${PASS.czk} Kč`; } };
+  function passTab() {
+    const keysBtn = document.querySelector('.shop-tab[data-shop-tab="keys"]');
+    const keysPanel = document.getElementById('shop-tab-keys');
+    if (!keysBtn || !keysPanel) return null;
+    let panel = document.getElementById('shop-tab-pass');
+    if (panel) return panel;
+    const btn = document.createElement('button');
+    btn.className = 'shop-tab'; btn.dataset.shopTab = 'pass';
+    btn.innerHTML = `<span class="tab-ic"><span class="mci"><img src="${mc('nether_star')}" alt="" width="16" height="16"></span></span>Wylvarion Pass`;
+    const vipBtn = document.querySelector('.shop-tab[data-shop-tab="vip"]');
+    (vipBtn || keysBtn).insertAdjacentElement('afterend', btn);
+    panel = document.createElement('div');
+    panel.id = 'shop-tab-pass'; panel.className = 'shop-tab-panel';
+    panel.innerHTML = `<div class="pass-tab-how">
+        <div><b>1</b><span><strong>Hraj a plň výzvy</strong><small>3 denní a 5 týdenních úkolů + XP za odehraný čas</small></span></div>
+        <div><b>2</b><span><strong>Sbírej úrovně</strong><small>50 úrovní, každá má FREE a PREMIUM odměnu</small></span></div>
+        <div><b>3</b><span><strong>Vyzvedni odměny</strong><small>ve hře přes <code>/pass</code> – Premium i zpětně</small></span></div>
+      </div>`;
+    keysPanel.parentNode.insertBefore(panel, keysPanel);
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.shop-tab').forEach((b) => b.classList.remove('is-active'));
+      document.querySelectorAll('.shop-tab-panel').forEach((x) => x.classList.remove('is-active'));
+      btn.classList.add('is-active'); panel.classList.add('is-active');
+    });
+    return panel;
+  }
   function shopCard() {
-    const tab = document.getElementById('shop-tab-keys');
-    const keyMount = document.getElementById('keyMount');
-    if (!tab || !keyMount || document.getElementById('passShopCard')) return !!tab;
-    const head = keyMount.previousElementSibling && keyMount.previousElementSibling.classList.contains('product-section-head') ? keyMount.previousElementSibling : keyMount;
+    if (document.getElementById('passShopCard')) return true;
+    const panel = passTab();
+    if (!panel) return false;
+    const head = panel.querySelector('.pass-tab-how');
     const box = document.createElement('div');
     box.id = 'passShopCard'; box.className = 'pass-shop';
     box.innerHTML = `<div class="pass-shop-l"><span class="pass-shop-ic"><img src="${mc('nether_star')}" alt=""></span>
@@ -1657,7 +1683,7 @@
         <p>Odemkne zlatou řadu odměn ve <code>/pass</code> na celou sezónu – i zpětně za úrovně, které už máš.</p>
         <ul><li>15 Master klíčů, 27 Glacial a 18 Mystic klíčů</li><li>4 spawnery, Elytra, 2 Beacony, netherit</li><li>590 gemů a klíč u každé úrovně</li><li>Glacial VIP celkem 51 dní + aura Ledová Vánice</li><li>Odznak ❄ za nickem navždy (úroveň 50)</li></ul></div></div>
       <div class="pass-shop-r"><div class="pass-shop-price">${price()}</div><button class="btn btn-primary" data-pkg-id="pass_premium">Koupit Premium</button><small>Zapne se automaticky po zaplacení</small></div>`;
-    head.parentNode.insertBefore(box, head);
+    panel.insertBefore(box, head);
     return true;
   }
   function start() {
@@ -1674,7 +1700,7 @@
       b.addEventListener('click', () => {
         if (typeof showPanel === 'function') showPanel('shop');
         setTimeout(() => {
-          document.querySelector('[data-shop-tab="keys"], [data-tab="keys"], [aria-controls="shop-tab-keys"]')?.click();
+          document.querySelector('.shop-tab[data-shop-tab="pass"]')?.click();
           setTimeout(() => document.getElementById('passShopCard')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 250);
         }, 150);
       });

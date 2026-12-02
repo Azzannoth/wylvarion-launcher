@@ -804,3 +804,12 @@
 #panel-slava .bd-mini > i{overflow:hidden;display:grid;place-items:center;flex:0 0 auto;}
 #panel-slava .bd-mini .ic{width:17px!important;height:17px!important;display:block;}
 #panel-slava .bd-mini img{width:17px!important;height:17px!important;max-width:none!important;max-height:none!important;margin:0!important;position:static!important;transform:none!important;filter:none;object-fit:contain;image-rendering:pixelated;}
+
+/* Záložka Wylvarion Pass v obchodě */
+#shop-tab-pass .pass-shop{margin:0 0 18px;}
+.pass-tab-how{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+.pass-tab-how>div{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);}
+.pass-tab-how b{flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#ffd54a,#ff9f3d);color:#1a1206;font-weight:800;}
+.pass-tab-how strong{display:block;color:#fff;font-size:.95rem;}
+.pass-tab-how small{color:var(--muted,#a9a3c4);font-size:.82rem;}
+@media (max-width:760px){.pass-tab-how{grid-template-columns:1fr;}}
