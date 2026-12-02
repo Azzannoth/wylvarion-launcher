@@ -34,6 +34,50 @@ final class Web implements Listener {
         Bukkit.getScheduler().runTaskTimer(pl, () -> { for (Player p : Bukkit.getOnlinePlayers()) cache(p); }, 20L * 30, 20L * 300);
         Bukkit.getScheduler().runTaskTimer(pl, () -> { if (dirty) push(); }, 20L * 20, 20L * 30);
         Bukkit.getScheduler().runTaskTimer(pl, () -> dirty = true, 20L * 300, 20L * 300);
+        Bukkit.getScheduler().runTaskTimer(pl, this::seed, 20L * 15, 20L * 1800);
+    }
+
+    /** Načte z LuckPerms, kdo má jaké pety (i offline hráči). */
+    void seed() {
+        net.luckperms.api.LuckPerms lp;
+        try { lp = net.luckperms.api.LuckPermsProvider.get(); } catch (Throwable t) { return; }
+        Map<String, String> permToId = new HashMap<>();
+        for (WylPets.PetDef d : pl.defs()) if (!d.mount()) permToId.put(d.perm().toLowerCase(Locale.ROOT), d.id());
+        Map<UUID, Set<String>> found = new HashMap<>();
+        List<java.util.concurrent.CompletableFuture<?>> fs = new ArrayList<>();
+        for (Map.Entry<String, String> e : permToId.entrySet()) {
+            fs.add(lp.getUserManager().searchAll(net.luckperms.api.node.matcher.NodeMatcher.key(e.getKey())).thenAccept(m -> {
+                synchronized (found) {
+                    for (Map.Entry<UUID, ? extends Collection<? extends net.luckperms.api.node.Node>> x : m.entrySet())
+                        for (net.luckperms.api.node.Node n : x.getValue()) if (n.getValue()) { found.computeIfAbsent(x.getKey(), k -> new TreeSet<>()).add(e.getValue()); break; }
+                }
+            }));
+        }
+        Set<UUID> vip = Collections.synchronizedSet(new HashSet<>());
+        fs.add(lp.getUserManager().searchAll(net.luckperms.api.node.matcher.NodeMatcher.key("wylpets.slots.3")).thenAccept(m -> vip.addAll(m.keySet())));
+        java.util.concurrent.CompletableFuture.allOf(fs.toArray(new java.util.concurrent.CompletableFuture[0])).thenRun(() -> {
+            Map<UUID, String> names = new HashMap<>();
+            for (UUID u : found.keySet()) {
+                try { String n = lp.getUserManager().lookupUsername(u).get(); if (n != null) names.put(u, n); } catch (Exception ignored) { }
+            }
+            Bukkit.getScheduler().runTask(pl, () -> {
+                YamlConfiguration data = pl.data();
+                int n = 0;
+                for (Map.Entry<UUID, Set<String>> e : found.entrySet()) {
+                    if (Bukkit.getPlayer(e.getKey()) != null) continue; // online hráče řeší cache()
+                    String b = "own." + e.getKey();
+                    String name = data.getString(b + ".name", names.get(e.getKey()));
+                    if (name == null) continue;
+                    data.set(b + ".name", name);
+                    data.set(b + ".pets", new ArrayList<>(e.getValue()));
+                    if (!data.contains(b + ".max")) data.set(b + ".max", pl.getConfig().getInt("expedition.max-active", 2) + (vip.contains(e.getKey()) ? 1 : 0));
+                    n++;
+                }
+                pl.save();
+                dirty = true;
+                pl.getLogger().info("Expedice web: z LuckPerms načteno " + n + " hráčů s mazlíčky.");
+            });
+        });
     }
 
     void load() {
