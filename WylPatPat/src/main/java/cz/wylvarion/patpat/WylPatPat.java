@@ -187,6 +187,18 @@ public final class WylPatPat extends JavaPlugin implements Listener {
         l.sort((a, b) -> b.getValue() - a.getValue());
         return l.subList(0, Math.min(n, l.size()));
     }
+    List<Map.Entry<UUID, Integer>> topTotal(int n) {
+        List<Map.Entry<UUID, Integer>> l = new ArrayList<>(total.entrySet());
+        l.sort((a, b) -> b.getValue() - a.getValue());
+        return l.subList(0, Math.min(n, l.size()));
+    }
+    int totalRankOf(UUID u) {
+        int v = total.getOrDefault(u, 0);
+        if (v <= 0) return 0;
+        int r = 1;
+        for (int x : total.values()) if (x > v) r++;
+        return r;
+    }
     String name(UUID u) {
         String n = names.get(u);
         if (n != null) return n;
