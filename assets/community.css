@@ -864,3 +864,4 @@
 .ex-flash.bad{background:rgba(255,90,122,.12);border:1px solid rgba(255,90,122,.4);}
 @media (max-width:600px){.ex-pet.sel{grid-column:span 1;}.ex-durs{grid-template-columns:repeat(2,1fr);}}
 .ex-emo{display:block;font-size:2.4rem;line-height:1;margin:0 auto 4px;}
+.ex-run .mw-btn{flex:0 0 auto;white-space:nowrap;}
