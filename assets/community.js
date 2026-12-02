@@ -2029,11 +2029,11 @@
     const box = document.getElementById('exBox');
     if (!box || !D) return;
     if (!D.nick) {
-      box.innerHTML = `<div class="ex-empty"><img class="px" src="${mc('lead')}" alt=""><h3>Přihlas se Minecraft účtem</h3><p>Uvidíš své mazlíčky a můžeš je posílat na výpravy.</p><button type="button" class="mw-btn" data-ex-login>Přihlásit Minecraft účtem</button></div>`;
+      box.innerHTML = `<div class="ex-empty"><span class="ex-emo">🐾</span><h3>Přihlas se Minecraft účtem</h3><p>Uvidíš své mazlíčky a můžeš je posílat na výpravy.</p><button type="button" class="mw-btn" data-ex-login>Přihlásit Minecraft účtem</button></div>`;
       return;
     }
     if (!D.known) {
-      box.innerHTML = `<div class="ex-empty"><img class="px" src="${mc('clock')}" alt=""><h3>Ještě tě neznáme</h3><p>Připoj se jednou na server – pak se tu objeví tví mazlíčci (do pár minut).</p></div>`;
+      box.innerHTML = `<div class="ex-empty"><span class="ex-emo">🐾</span><h3>Zatím tu nemáš žádného mazlíčka</h3><p>Mazlíčka si koupíš ve hře v <code>/pets</code> nebo vylíhneš drakonina v <code>/lihen</code>. Pokud už nějakého máš, připoj se na server – do pár minut se tu objeví.</p></div>`;
       return;
     }
     const runs = D.runs || [], pets = D.pets || [], durs = D.durs || [];
