@@ -158,6 +158,25 @@ if ($action === 'pass') {
     ]);
     exit('ok');
 }
+if ($action === 'pets') {
+    // WylPets: expedice mazlíčků (kdo má jaké pety, běžící výpravy, délky)
+    $txt = fn($v, $n) => mb_substr(strip_tags((string)$v), 0, $n);
+    $id = fn($v) => substr(preg_replace('/[^A-Za-z0-9_.\-]/', '', (string)$v), 0, 64);
+    $durs = [];
+    foreach (array_slice((array)($in['durs'] ?? []), 0, 10) as $d) $durs[] = ['k' => $id($d['k'] ?? ''), 'h' => (int)($d['h'] ?? 0), 'n' => $txt($d['n'] ?? '', 40), 'r' => (int)($d['r'] ?? 1)];
+    $defs = [];
+    foreach (array_slice((array)($in['defs'] ?? []), 0, 300, true) as $k => $d) $defs[$id($k)] = ['n' => $txt($d['n'] ?? $k, 60), 't' => max(1, min(3, (int)($d['t'] ?? 1))), 'm' => preg_replace('/[^a-z0-9_]/', '', (string)($d['m'] ?? '')), 'c' => (int)($d['c'] ?? 0)];
+    $players = [];
+    foreach (array_slice((array)($in['players'] ?? []), 0, 3000, true) as $k => $p) {
+        $nick = preg_replace('/[^A-Za-z0-9_.]/', '', (string)($p['nick'] ?? ''));
+        if ($nick === '') continue;
+        $pets = []; foreach (array_slice((array)($p['pets'] ?? []), 0, 200) as $x) $pets[] = $id($x);
+        $runs = []; foreach (array_slice((array)($p['runs'] ?? []), 0, 5) as $r) $runs[] = ['id' => $id($r['id'] ?? ''), 'n' => $txt($r['n'] ?? '', 60), 'h' => (int)($r['h'] ?? 0), 'u' => (int)($r['u'] ?? 0), 'r' => (int)($r['r'] ?? 0), 'q' => !empty($r['q'])];
+        $players[strtolower($nick)] = ['nick' => $nick, 'max' => max(1, min(5, (int)($p['max'] ?? 2))), 'pets' => $pets, 'runs' => $runs];
+    }
+    store_save('pets', ['durs' => $durs, 'defs' => $defs, 'players' => $players, 'at' => time()]);
+    exit('ok');
+}
 if ($action === 'market') {
     // WylMarket: aukce z /ah a ceny burzy (/invest) z RealmCore
     $txt = fn($v, $n) => mb_substr(strip_tags((string)$v), 0, $n);
