@@ -16,6 +16,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
@@ -82,14 +83,35 @@ public class Spawners implements Listener {
         return true;
     }
 
+    static int maxNearby = 16;
+
     public static boolean setBlock(Block b, EntityType t) {
         if (b == null || b.getType() != Material.SPAWNER) return false;
         BlockState st = b.getState();
         if (!(st instanceof CreatureSpawner cs)) return false;
         cs.setSpawnedType(t);
+        if (cs.getMaxNearbyEntities() < maxNearby) cs.setMaxNearbyEntities(maxNearby);
         cs.update(true, false);
         return true;
     }
+
+    /** Víc zvířat/mobů kolem spawneru, než se zastaví (vanilla 6). */
+    void boost(org.bukkit.Chunk c) {
+        for (BlockState st : c.getTileEntities()) {
+            if (st instanceof CreatureSpawner cs && cs.getMaxNearbyEntities() < maxNearby) {
+                cs.setMaxNearbyEntities(maxNearby);
+                cs.update(true, false);
+            }
+        }
+    }
+
+    void boostLoaded() {
+        maxNearby = Math.max(6, pl.getConfig().getInt("spawners.max-nearby", 16));
+        for (org.bukkit.World w : Bukkit.getWorlds()) for (org.bukkit.Chunk c : w.getLoadedChunks()) boost(c);
+    }
+
+    @EventHandler
+    public void onChunk(ChunkLoadEvent e) { boost(e.getChunk()); }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent e) {

@@ -56,6 +56,7 @@ public final class WylExtras extends JavaPlugin implements Listener {
         Bukkit.getPluginManager().registerEvents(boss, this);
         Bukkit.getPluginManager().registerEvents(moon, this);
         Bukkit.getPluginManager().registerEvents(spawners, this);
+        Bukkit.getScheduler().runTaskLater(this, spawners::boostLoaded, 40L);
         treasure.start();
         boss.start();
         moon.start();
@@ -230,7 +231,7 @@ public final class WylExtras extends JavaPlugin implements Listener {
                     return true;
                 }
                 if (a.length >= 1 && a[0].equalsIgnoreCase("reload")) {
-                    reloadConfig(); loadWeb(); boss.reload(); webDirty = true;
+                    reloadConfig(); loadWeb(); boss.reload(); webDirty = true; spawners.boostLoaded();
                     s.sendMessage(msg("<green>WylExtras config načten."));
                     return true;
                 }
