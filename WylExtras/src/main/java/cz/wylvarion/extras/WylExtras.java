@@ -151,7 +151,7 @@ public final class WylExtras extends JavaPlugin implements Listener {
         Player p = Bukkit.getPlayerExact(nick);
         if (p != null) {
             runRewards(cmds, p.getName());
-            p.sendMessage(msg("<#ffd54a>🎡 Výhra z kola štěstí na webu ti byla připsána!"));
+            p.sendMessage(msg(getConfig().getString("reward-msg." + id, "<#ffd54a>🎡 Výhra z kola štěstí na webu ti byla připsána!")));
         } else {
             List<String> q = new ArrayList<>(data.getStringList("pending." + nick.toLowerCase(Locale.ROOT)));
             q.add(id);
@@ -170,8 +170,13 @@ public final class WylExtras extends JavaPlugin implements Listener {
         saveData();
         Bukkit.getScheduler().runTaskLater(this, () -> {
             if (!p.isOnline()) { data.set(key, q); saveData(); return; }
-            for (String id : q) runRewards(getConfig().getStringList("wheel." + id), p.getName());
-            p.sendMessage(msg("<#ffd54a>🎡 Připsali jsme ti výhry z kola štěstí na webu (" + q.size() + "×)."));
+            int wheel = 0;
+            for (String id : q) {
+                runRewards(getConfig().getStringList("wheel." + id), p.getName());
+                String m = getConfig().getString("reward-msg." + id);
+                if (m != null) p.sendMessage(msg(m)); else wheel++;
+            }
+            if (wheel > 0) p.sendMessage(msg("<#ffd54a>🎡 Připsali jsme ti výhry z kola štěstí na webu (" + wheel + "×)."));
         }, 60L);
     }
 
