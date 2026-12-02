@@ -1899,7 +1899,8 @@
   add('lihen-vajec', 'cake', 'Líheň vajec', 'Vylíhni si mládě drakonina z Drakonin vejce – i ve vzácných barvách.', ['Mazlíčci', 'Návod'], `
     <p>Příkazem <code>/lihen</code> otevřeš líheň. Vlož do hnízda <strong>Drakonin vejce</strong> (klikni na něj ve svém inventáři).</p>
     <ul>
-      <li>Vejce se líhne <strong>7 dní</strong> – i když nejsi online.</li>
+      <li>Vejce se líhne <strong>14 dní</strong> – i když nejsi online.</li>
+      <li><strong>Pozor:</strong> vylíhne se jen <strong>5 % vajec</strong>. Ostatní prasknou a nic z nich nebude – drakonin je opravdu vzácný.</li>
       <li>Máš <strong>2 hnízda</strong>, VIP má 3.</li>
       <li>Vylíhne se <strong>Baby Drakonin</strong> v jedné z 8 barev: Fire, Forest, Water, Cloud, Poison a vzácné <strong>Volcanic, Night a Dark</strong>.</li>
       <li>Mazlíček se ti odemkne v <code>/pets</code>. Když už barvu máš, dostaneš 5 000 $ a 10 gemů.</li>
