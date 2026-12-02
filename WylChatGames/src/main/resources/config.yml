@@ -1,0 +1,25 @@
+# Wylvarion – chat hry
+# Odpovědi se porovnávají tolerantně: na velkých/malých písmenech, háčcích, čárkách, mezerách a interpunkci nezáleží.
+# Výjimka: "reaction" (opiš slovo) a "random" (opiš kód) – tam musí odpověď sedět PŘESNĚ.
+# Při prvním spuštění se otázky, slova, odměny a body převezmou ze starého pluginu ChatGames.
+# Otázky: trivia.yml (každá otázka může mít víc správných odpovědí), slova: words.yml, body: points.yml.
+
+prefix: '<gradient:#3b82f6:#a855f7><b>Chat Games</b></gradient>'
+interval-minutes: 40          # jak často se spustí náhodná hra
+time-to-guess-seconds: 45     # čas na odpověď
+min-players: 1
+titles: true                  # zobrazit zadání i jako title na obrazovce
+sound: true
+disabled-worlds: []
+
+games:
+  unscramble: {enabled: true, rewards: ['[consolecmd] give %player% gold_block 1']}
+  unreverse:  {enabled: true, rewards: ['[consolecmd] give %player% iron_block 1']}
+  reaction:   {enabled: true, rewards: ['[consolecmd] give %player% redstone_block 1']}
+  fillout:    {enabled: true, rewards: ['[consolecmd] give %player% copper_block 1']}
+  random:     {enabled: true, length: 6, rewards: ['[consolecmd] give %player% redstone_block 1']}
+  math:       {enabled: true, difficulty: 2, rewards: ['[consolecmd] give %player% lapis_block 1']}
+  variable:   {enabled: true, result-min: 20, result-max: 100, symbols: ['✦', '✯', '♛', '❅', '♫', '✿', '✪', '❃', '✠'], rewards: ['[consolecmd] give %player% iron_block 1']}
+  trivia:     {enabled: true, rewards: ['[consolecmd] give %player% gold_block 1']}
+# Formát odměn: '[consolecmd] příkaz', '[playercmd] příkaz', '[playermsg] text', '[broadcast] text'
+# Šance: '25%~ [consolecmd] ...'   Oprávnění: '... has:nejake.opravneni'

@@ -1,0 +1,14 @@
+name: WylChatGames
+version: 1.0.0
+main: cz.wylvarion.chatgames.WylChatGames
+api-version: '1.21'
+author: Wylvarion
+description: Chat hry Wylvarionu (tolerantní odpovědi)
+commands:
+  chatgames:
+    description: Chat hry
+    aliases: [chatgame, chathry, cg]
+    usage: /chatgames <toggle|top|start|stop|reload>
+permissions:
+  wylchatgames.admin:
+    default: op
