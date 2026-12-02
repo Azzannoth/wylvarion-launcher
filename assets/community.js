@@ -1941,7 +1941,7 @@
     <p>Žezlo získáš z <strong>expedic</strong> (32 h a delší), z Master a z Vánoční bedny.</p>`);
 
   add('expedice-mazlicku', 'compass_00', 'Expedice mazlíčků', 'Pošli peta na výpravu na 8–64 hodin, vrátí se s kořistí i když jsi offline.', ['Mazlíčci', 'Návod'], `
-    <p>Příkazem <code>/expedice</code> pošleš svého <strong>peta</strong> (ne mounta) na výpravu.</p>
+    <p>Příkazem <code>/expedice</code> pošleš svého <strong>peta</strong> (ne mounta) na výpravu. Nově to jde i <strong>přímo z webu</strong> – v menu <em>Hra → Expedice mazlíčků</em> (přihlas se Minecraft účtem). Kořist vyzvedneš na webu i ve hře.</p>
     <table class="wiki-table"><thead><tr><th>Výprava</th><th>Délka</th><th>Kořist</th></tr></thead><tbody>
       <tr><td>Průzkum</td><td>8 h</td><td>2 věci</td></tr><tr><td>Výprava</td><td>16 h</td><td>4 věci</td></tr>
       <tr><td>Velká výprava</td><td>32 h</td><td>7 věcí</td></tr><tr><td>Legendární výprava</td><td>64 h</td><td>12 věcí</td></tr></tbody></table>
@@ -1982,4 +1982,131 @@
   // mřížka wiki se vykreslí dřív než tyto doplňky – překreslit
   const redraw = () => { try { if (typeof renderWikiGrid === 'function') renderWikiGrid(); } catch (e) { /* nic */ } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(redraw, 50)); else setTimeout(redraw, 50);
+})();
+
+/* =================== EXPEDICE MAZLÍČKŮ přes web =================== */
+(() => {
+  const API = (typeof CONFIG !== 'undefined' && CONFIG.apiBase) || 'api';
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const mc = (n) => (typeof MC !== 'undefined' && MC[n]) || '';
+  let D = null, off = 0, pick = null, busy = false, flash = null;
+
+  const icon = (id, m, c) => {
+    const fb = mc(m) || mc('bone');
+    return c ? `<img src="assets/pets/${encodeURIComponent(id)}.png" alt="" onerror="this.onerror=null;this.src='${fb}';this.classList.add('px')">` : `<img class="px" src="${fb}" alt="">`;
+  };
+  const stars = (t) => `<span class="ex-st">${'★'.repeat(t)}<i>${'★'.repeat(Math.max(0, 3 - t))}</i></span>`;
+  const left = (s) => { s = Math.max(0, s); const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), x = Math.floor(s % 60); return d ? `${d} d ${h} h` : h ? `${h} h ${m} min` : `${m} min ${x} s`; };
+  const now = () => Math.floor(Date.now() / 1000) + off;
+
+  function setup() {
+    const main = document.querySelector('main');
+    if (!main) return false;
+    if (document.getElementById('panel-expedice')) return true;
+    try { if (typeof PANEL_NAMES !== 'undefined' && !PANEL_NAMES.includes('expedice')) PANEL_NAMES.push('expedice'); } catch (e) { /* nic */ }
+    const sec = document.createElement('section');
+    sec.className = 'panel'; sec.dataset.panel = 'expedice'; sec.id = 'panel-expedice'; sec.hidden = true;
+    sec.innerHTML = `<div class="wrap section-head"><div class="eyebrow">Mazlíčci</div><h2>Expedice mazlíčků</h2>
+        <p>Pošli mazlíčka na výpravu přímo z webu – vrátí se s kořistí, i když nejsi ve hře. Stejné jako <code>/expedice</code> ve hře.</p></div>
+      <div class="wrap" id="exBox"><p class="ak-load">Načítám…</p></div>`;
+    main.appendChild(sec);
+    const menu = document.querySelector('#navLinks .nav-group .nav-menu');
+    if (menu && !menu.querySelector('[data-tab-link="expedice"]')) {
+      const b = document.createElement('button');
+      b.className = 'nav-link nav-sub'; b.dataset.tabLink = 'expedice';
+      b.innerHTML = `<span class="nav-ic"><span class="mci"><img src="${mc('lead')}" alt="" width="16" height="16"></span></span><span><b>Expedice mazlíčků</b><small>Pošli peta na výpravu z webu</small></span>`;
+      b.addEventListener('click', () => { if (typeof showPanel === 'function') showPanel('expedice'); load(); });
+      const tr = menu.querySelector('[data-tab-link="trh"]') || menu.querySelector('[data-tab-link="akce"]');
+      menu.insertBefore(b, tr ? tr.nextSibling : menu.children[1] || null);
+    }
+    sec.addEventListener('click', onClick);
+    const navUrl = ((performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {}).name || '';
+    if ((location.hash === '#expedice' || /#expedice$/.test(navUrl)) && typeof showPanel === 'function') setTimeout(() => { showPanel('expedice'); load(); }, 60);
+    return true;
+  }
+
+  function render() {
+    const box = document.getElementById('exBox');
+    if (!box || !D) return;
+    if (!D.nick) {
+      box.innerHTML = `<div class="ex-empty"><img class="px" src="${mc('lead')}" alt=""><h3>Přihlas se Minecraft účtem</h3><p>Uvidíš své mazlíčky a můžeš je posílat na výpravy.</p><button type="button" class="mw-btn" data-ex-login>Přihlásit Minecraft účtem</button></div>`;
+      return;
+    }
+    if (!D.known) {
+      box.innerHTML = `<div class="ex-empty"><img class="px" src="${mc('clock')}" alt=""><h3>Ještě tě neznáme</h3><p>Připoj se jednou na server – pak se tu objeví tví mazlíčci (do pár minut).</p></div>`;
+      return;
+    }
+    const runs = D.runs || [], pets = D.pets || [], durs = D.durs || [];
+    const onRun = new Set(runs.map((r) => r.id));
+    const free = Math.max(0, D.max - runs.length);
+    let h = flash ? `<div class="ex-flash ${flash.ok ? 'ok' : 'bad'}">${flash.html}</div>` : '';
+    h += `<div class="ex-head"><h3>🧭 Na výpravě</h3><span class="ex-slots">${runs.length} / ${D.max} výprav${free ? '' : ' · <b>plno</b>'}</span></div><div class="ex-runs">`;
+    if (!runs.length) h += `<div class="ex-run ex-run-empty">Žádný mazlíček zrovna není na výpravě. Vyber si ho níž 👇</div>`;
+    for (const r of runs) {
+      const rest = r.u - now(), done = rest <= 0, pct = Math.min(100, Math.max(0, 100 - (rest / (r.h * 3600)) * 100));
+      h += `<div class="ex-run${done ? ' done' : ''}"><div class="ex-ic">${icon(r.id, r.icon, 1)}</div><div class="ex-rb"><b>${esc(r.n)}</b>
+        <small>${r.h} h výprava · ${r.r}× kořist</small><div class="ex-bar"><i style="width:${pct.toFixed(1)}%"></i></div>
+        <small class="ex-left" data-u="${r.u}">${done ? 'Je zpět!' : 'Vrátí se za ' + left(rest)}</small></div>
+        ${done ? (r.q ? `<span class="ex-q">Kořist dostaneš po připojení do hry</span>` : `<button type="button" class="mw-btn" data-ex-claim="${esc(r.id)}">🎁 Vyzvednout</button>`) : ''}</div>`;
+    }
+    h += `</div><div class="ex-head"><h3>🐾 Tvoji mazlíčci</h3><span class="ex-slots">${pets.length} mazlíčků</span></div>`;
+    if (!pets.length) h += `<div class="ex-empty small"><p>Zatím nemáš žádného mazlíčka. Kup si ho v <code>/pets</code> nebo vylíhni drakonina v <code>/lihen</code>.</p></div>`;
+    h += `<div class="ex-grid">`;
+    for (const p of pets) {
+      const away = onRun.has(p.id), sel = pick === p.id;
+      h += `<div class="ex-pet${away ? ' away' : ''}${sel ? ' sel' : ''}"><button type="button" class="ex-pb" data-ex-pick="${esc(p.id)}" ${away || (!free && !sel) ? 'disabled' : ''}>
+        <span class="ex-ic">${icon(p.id, p.m, p.c)}</span><b>${esc(p.n)}</b>${stars(p.t)}<small>${away ? 'Na výpravě' : free ? 'Klikni a pošli' : 'Žádná volná výprava'}</small></button>`;
+      if (sel) {
+        h += `<div class="ex-durs">${durs.map((d) => `<button type="button" data-ex-send="${esc(d.k)}" ${busy ? 'disabled' : ''}><b>${d.h} h</b><small>${d.r + p.t - 1}× kořist</small></button>`).join('')}</div>`;
+      }
+      h += `</div>`;
+    }
+    h += `</div><div class="ex-info"><b>Co můžou přinést:</b> peníze, gemy, klíče · od 16 h i <b>Drakonin vejce</b> · od 32 h <b>Master klíč</b> a <b>Drakonin žezlo</b>. Silnější mazlíček (★) přinese víc. Najednou máš ${D.max} výpravy (VIP o 1 víc).</div>`;
+    box.innerHTML = h;
+  }
+
+  async function post(body) {
+    busy = true; render();
+    try {
+      const r = await (await fetch(`${API}/pets.php`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();
+      if (r.ok) {
+        D = r; off = (r.now || 0) - Math.floor(Date.now() / 1000);
+        if (body.act === 'send') flash = { ok: 1, html: '✅ Mazlíček vyrazil na výpravu!' };
+        else if (r.loot && r.loot.length) flash = { ok: 1, html: `🎁 Kořist máš ve hře: <b>${r.loot.map(esc).join(', ')}</b>` };
+        else flash = { ok: 1, html: '🎁 Kořist ti připíšeme, jakmile se připojíš do hry.' };
+        pick = null;
+      } else flash = { ok: 0, html: esc(r.error || 'Nepovedlo se.') };
+    } catch (e) { flash = { ok: 0, html: 'Server teď nejde zastihnout.' }; }
+    busy = false; render();
+    setTimeout(() => { flash = null; render(); }, 9000);
+  }
+
+  function onClick(e) {
+    const t = e.target.closest('[data-ex-login],[data-ex-pick],[data-ex-send],[data-ex-claim]');
+    if (!t || busy) return;
+    if (t.hasAttribute('data-ex-login')) { window.openMcLogin && window.openMcLogin(); return; }
+    if (t.dataset.exPick) { pick = pick === t.dataset.exPick ? null : t.dataset.exPick; render(); return; }
+    if (t.dataset.exSend && pick) { post({ act: 'send', pet: pick, dur: t.dataset.exSend }); return; }
+    if (t.dataset.exClaim) post({ act: 'claim', pet: t.dataset.exClaim });
+  }
+
+  async function load() {
+    try { D = await (await fetch(`${API}/pets.php`, { credentials: 'same-origin', cache: 'no-store' })).json(); off = (D.now || Math.floor(Date.now() / 1000)) - Math.floor(Date.now() / 1000); } catch (e) { return; }
+    if (!busy) render();
+  }
+  function tick() {
+    document.querySelectorAll('#panel-expedice .ex-left[data-u]').forEach((el) => {
+      const rest = +el.dataset.u - now();
+      if (rest <= 0 && !el.dataset.done) { el.dataset.done = 1; render(); return; }
+      if (rest > 0) el.textContent = 'Vrátí se za ' + left(rest);
+    });
+  }
+  function start() {
+    if (!setup()) { setTimeout(start, 600); return; }
+    load();
+    setInterval(() => { const p = document.getElementById('panel-expedice'); if (p && !p.hidden) load(); }, 60000);
+    setInterval(tick, 1000);
+    window.addEventListener('wyl:mclogin', load);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
