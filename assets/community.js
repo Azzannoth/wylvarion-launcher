@@ -1993,7 +1993,7 @@
 
   const icon = (id, m, c) => {
     const fb = mc(m) || mc('bone');
-    return c ? `<img src="assets/pets/${encodeURIComponent(id)}.png" alt="" onerror="this.onerror=null;this.src='${fb}';this.classList.add('px')">` : `<img class="px" src="${fb}" alt="">`;
+    return `<img src="assets/pets/${encodeURIComponent(id)}.png" alt="" onerror="this.onerror=null;this.src='${fb}';this.classList.add('px')">`;
   };
   const stars = (t) => `<span class="ex-st">${'★'.repeat(t)}<i>${'★'.repeat(Math.max(0, 3 - t))}</i></span>`;
   const left = (s) => { s = Math.max(0, s); const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), x = Math.floor(s % 60); return d ? `${d} d ${h} h` : h ? `${h} h ${m} min` : `${m} min ${x} s`; };
