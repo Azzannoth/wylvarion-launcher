@@ -1965,7 +1965,7 @@
     <p>Jen do Vánoc. Klíč koupíš v <a href="#shop">obchodě</a> nebo vytočíš v kole štěstí.</p>
     <ul><li><strong>Santa set</strong> (skin, Protection VI, Unbreaking VI, Mending, Thorns III) – nejsilnější. Celý set naráz má šanci jen 0,5 %.</li>
     <li><strong>Elf set</strong> (rychlost, šance uhnout) a <strong>Perníčkový set</strong> (odolnost, bonus při nízkém HP) – Protection V, Unbreaking V, Mending.</li>
-    <li>Každý skin set má bonus za 2 a 4 kusy (podívej se do <em>/sety</em>).</li>
+    <li>Každý skin set má bonus za 2 a 4 kusy.</li>
     <li>Vánoční meč a sekera, mazlíčci <strong>Ledový tučňák</strong> a vzácný <strong>Císařský tučňák</strong>, zimní balíček.</li>
     <li>Až 100 000 $, 150 gemů, Master/Glacial/Mystic klíče, Elytra, Beacon, netherit, Drakonin vejce i žezlo a velmi vzácně spawnery.</li></ul>`);
 
