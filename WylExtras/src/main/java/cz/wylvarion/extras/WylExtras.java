@@ -177,13 +177,15 @@ public final class WylExtras extends JavaPlugin implements Listener {
         saveData();
         Bukkit.getScheduler().runTaskLater(this, () -> {
             if (!p.isOnline()) { data.set(key, q); saveData(); return; }
-            int wheel = 0;
+            int wheel = 0, shop = 0;
             for (String id : q) {
+                if (id.startsWith("cmd:")) { Bukkit.dispatchCommand(Bukkit.getConsoleSender(), id.substring(4)); shop++; continue; }
                 runRewards(getConfig().getStringList("wheel." + id), p.getName());
                 String m = getConfig().getString("reward-msg." + id);
                 if (m != null) p.sendMessage(msg(m)); else wheel++;
             }
             if (wheel > 0) p.sendMessage(msg("<#ffd54a>🎡 Připsali jsme ti výhry z kola štěstí na webu (" + wheel + "×)."));
+            if (shop > 0) p.sendMessage(msg("<#36f397>🛒 Připsali jsme ti nákup z webového obchodu. Díky za podporu ❤"));
         }, 60L);
     }
 
@@ -198,6 +200,22 @@ public final class WylExtras extends JavaPlugin implements Listener {
             case "mesic": return moon.command(s, a, admin);
             case "wx": {
                 if (!admin) { s.sendMessage(msg("<red>Na tohle nemáš oprávnění.")); return true; }
+                if (a.length >= 3 && a[0].equalsIgnoreCase("run")) {
+                    // /wx run <hráč> <příkaz…> – provede hned, nebo až se hráč připojí (nákupy z webu)
+                    String c = String.join(" ", Arrays.copyOfRange(a, 2, a.length));
+                    if (Bukkit.getPlayerExact(a[1]) != null) {
+                        Bukkit.dispatchCommand(Bukkit.getConsoleSender(), c);
+                        s.sendMessage("OK run now " + a[1]);
+                    } else {
+                        String k = "pending." + a[1].toLowerCase(Locale.ROOT);
+                        List<String> q = new ArrayList<>(data.getStringList(k));
+                        q.add("cmd:" + c);
+                        data.set(k, q);
+                        saveData();
+                        s.sendMessage("OK run queued " + a[1]);
+                    }
+                    return true;
+                }
                 if (a.length >= 3 && a[0].equalsIgnoreCase("deliver")) {
                     if (!getConfig().isList("wheel." + a[2])) { s.sendMessage("Neznámá výhra: " + a[2]); return true; }
                     deliverWheel(a[1], a[2]);
@@ -252,7 +270,7 @@ public final class WylExtras extends JavaPlugin implements Listener {
             case "poklad": return List.of("start", "stop", "tp");
             case "bossi": return List.of("spawn", "stop");
             case "mesic": return List.of("start", "stop");
-            case "wx": return List.of("reload", "deliver", "spawner", "setspawner", "crateitem", "status");
+            case "wx": return List.of("reload", "deliver", "run", "spawner", "setspawner", "crateitem", "status");
         }
         return Collections.emptyList();
     }
