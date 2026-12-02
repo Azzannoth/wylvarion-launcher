@@ -51,27 +51,81 @@ function renderAccount() {
   }
   box.innerHTML = `
     <img src="https://mc-heads.net/avatar/${esc(acc.uuid)}/36" alt="">
-    <div style="min-width:0">
+    <div style="min-width:0;flex:1">
       <div class="name">${esc(acc.name)}</div>
       <button class="logout" id="logoutBtn">${esc(t('login.logout'))}</button>
-    </div>`;
+    </div>
+    <button class="acc-switch" id="accSwitch" title="${esc(t('acc.switch'))}" aria-label="${esc(t('acc.switch'))}">⇄</button>
+    <div class="acc-menu" id="accMenu" hidden></div>`;
   $('#logoutBtn').onclick = async () => {
-    await wyl.logout();
-    state.account = null;
-    sk.loaded = false;
-    renderAccount();
-    loadSkin();
-    showLogin();
+    const next = await wyl.logout();
+    afterAccountChange(next);
+    if (!next) showLogin();
+  };
+  $('#accSwitch').onclick = (e) => {
+    e.stopPropagation();
+    toggleAccMenu();
   };
   $('#skinName').textContent = acc.name;
 }
 
+function afterAccountChange(acc) {
+  state.account = acc || null;
+  sk.loaded = false;
+  renderAccount();
+  loadSkin();
+  if (acc && $('#page-skins').classList.contains('active')) openSkins();
+}
+
+async function toggleAccMenu() {
+  const menu = $('#accMenu');
+  if (!menu) return;
+  if (!menu.hidden) { menu.hidden = true; return; }
+  const list = await wyl.accounts().catch(() => []);
+  const others = list.filter((a) => !a.active);
+  menu.innerHTML = `
+    <div class="acc-menu-title">${esc(t('acc.title'))}</div>
+    ${others.map((a) => `
+      <div class="acc-item">
+        <button class="acc-pick" data-uuid="${esc(a.uuid)}"><img src="https://mc-heads.net/avatar/${esc(a.uuid)}/24" alt=""><span>${esc(a.name)}</span></button>
+        <button class="acc-del" data-del="${esc(a.uuid)}" title="${esc(t('acc.remove'))}">✕</button>
+      </div>`).join('') || `<div class="acc-empty">${esc(t('acc.none'))}</div>`}
+    <button class="acc-add" id="accAdd">＋ ${esc(t('acc.add'))}</button>`;
+  menu.hidden = false;
+  menu.querySelectorAll('[data-uuid]').forEach((b) => (b.onclick = async () => {
+    menu.hidden = true;
+    if (playing) toast(t('acc.afterGame'));
+    const acc = await wyl.switchAccount(b.dataset.uuid);
+    afterAccountChange(acc);
+    toast(t('acc.switched', { name: acc.name }));
+  }));
+  menu.querySelectorAll('[data-del]').forEach((b) => (b.onclick = async (e) => {
+    e.stopPropagation();
+    const acc = await wyl.removeAccount(b.dataset.del);
+    afterAccountChange(acc);
+  }));
+  $('#accAdd').onclick = () => {
+    menu.hidden = true;
+    showLogin();
+  };
+}
+
+document.addEventListener('click', (e) => {
+  const menu = $('#accMenu');
+  if (menu && !menu.hidden && !e.target.closest('#accMenu')) menu.hidden = true;
+});
+
 function showLogin() {
   $('#loginOverlay').hidden = false;
+  $('#loginClose').hidden = !state.account;
   $('#loginError').textContent = '';
   $('#loginInfo').textContent = state.config.loginReady ? t('login.info') : t('login.notReady');
   $('#loginBtn').disabled = !state.config.loginReady;
 }
+
+$('#loginClose').addEventListener('click', () => {
+  $('#loginOverlay').hidden = true;
+});
 
 $('#loginBtn').addEventListener('click', async () => {
   $('#loginBtn').disabled = true;

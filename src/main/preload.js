@@ -13,6 +13,9 @@ contextBridge.exposeInMainWorld('wyl', {
   state: () => ipcRenderer.invoke('state'),
   login: () => ipcRenderer.invoke('login'),
   logout: () => ipcRenderer.invoke('logout'),
+  accounts: () => ipcRenderer.invoke('accounts'),
+  switchAccount: (uuid) => ipcRenderer.invoke('accounts:switch', uuid),
+  removeAccount: (uuid) => ipcRenderer.invoke('accounts:remove', uuid),
   skin: () => ipcRenderer.invoke('skin'),
   skins: {
     state: () => ipcRenderer.invoke('skins:state'),

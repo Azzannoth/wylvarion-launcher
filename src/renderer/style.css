@@ -109,6 +109,23 @@ code { background: rgba(255, 255, 255, 0.08); padding: 1px 6px; border-radius: 6
 .account .name { font-weight: 700; }
 .account .logout { border: 0; background: none; color: var(--muted); font-size: 12px; padding: 0; }
 .account .logout:hover { color: var(--bad); }
+.account { position: relative; }
+.acc-switch { flex: 0 0 auto; width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border); background: rgba(255,255,255,.04); color: #cfc6ff; font-size: 15px; cursor: pointer; }
+.acc-switch:hover { background: rgba(122, 92, 255, 0.22); color: #fff; }
+.acc-menu { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 40; padding: 8px; border-radius: 12px; background: #1a1230; border: 1px solid var(--border); box-shadow: 0 12px 30px rgba(0,0,0,.5); }
+.acc-menu-title { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); padding: 2px 6px 6px; }
+.acc-item { display: flex; align-items: center; gap: 4px; }
+.acc-pick { flex: 1; display: flex; align-items: center; gap: 8px; padding: 6px; border: 0; border-radius: 8px; background: none; color: #fff; font-weight: 600; cursor: pointer; text-align: left; }
+.acc-pick:hover { background: rgba(122, 92, 255, 0.18); }
+.acc-pick img { width: 24px; height: 24px; border-radius: 5px; image-rendering: pixelated; }
+.acc-del { border: 0; background: none; color: var(--muted); cursor: pointer; padding: 4px 6px; border-radius: 6px; }
+.acc-del:hover { color: var(--bad); background: rgba(255,255,255,.05); }
+.acc-empty { color: var(--muted); font-size: 12px; padding: 4px 6px 8px; }
+.acc-add { width: 100%; margin-top: 4px; padding: 8px; border-radius: 8px; border: 1px dashed var(--border); background: none; color: #cfc6ff; cursor: pointer; font-weight: 600; }
+.acc-add:hover { background: rgba(122, 92, 255, 0.14); color: #fff; }
+.modal { position: relative; }
+.modal-x { position: absolute; top: 10px; right: 12px; border: 0; background: none; color: var(--muted); font-size: 16px; cursor: pointer; }
+.modal-x:hover { color: #fff; }
 
 .content { flex: 1; position: relative; overflow: hidden; }
 .page { display: none; height: 100%; overflow-y: auto; padding: 28px 34px; }

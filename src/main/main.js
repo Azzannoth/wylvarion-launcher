@@ -123,8 +123,9 @@ async function validAccount() {
     send('account', publicAccount(acc));
     return acc;
   } catch (e) {
-    store.clearAccount();
-    send('account', null);
+    // vypršel jen tenhle účet – ostatní uložené účty zůstanou
+    store.removeAccount(acc.uuid);
+    send('account', publicAccount(store.loadAccount()));
     throw Object.assign(new Error('Přihlášení vypršelo, přihlas se prosím znovu.'), { code: 'LOGIN' });
   }
 }
@@ -544,10 +545,7 @@ function setupIpc() {
     try {
       return { ok: true, ...(await fn(...args)) };
     } catch (err) {
-      if (err.code === 'LOGIN') {
-        store.clearAccount();
-        send('account', null);
-      }
+      if (err.code === 'LOGIN') send('account', publicAccount(store.loadAccount()));
       return { ok: false, error: err.message, code: err.code };
     }
   };
@@ -613,9 +611,22 @@ function setupIpc() {
     return await profileView(p);
   }));
 
-  ipcMain.handle('logout', () => {
-    store.clearAccount();
-    return true;
+  ipcMain.handle('logout', () => publicAccount(store.clearAccount()));
+
+  // Víc Microsoft účtů na jednom PC – přepínání bez nového přihlášení.
+  ipcMain.handle('accounts', () => store.listAccounts().map((a) => ({ ...publicAccount(a), active: a.active })));
+
+  ipcMain.handle('accounts:switch', (e, uuid) => {
+    const acc = store.switchAccount(String(uuid || ''));
+    if (!acc) throw new Error('Účet nenalezen.');
+    send('account', publicAccount(acc));
+    return publicAccount(acc);
+  });
+
+  ipcMain.handle('accounts:remove', (e, uuid) => {
+    const acc = store.removeAccount(String(uuid || ''));
+    send('account', publicAccount(acc));
+    return publicAccount(acc);
   });
 
   ipcMain.handle('play', async () => {
