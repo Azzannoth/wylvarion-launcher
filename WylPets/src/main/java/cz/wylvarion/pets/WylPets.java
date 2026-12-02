@@ -33,6 +33,11 @@ public final class WylPets extends JavaPlugin implements Listener {
     private YamlConfiguration data;
     private File dataFile;
     private final Random rnd = new Random();
+    private Web web;
+
+    YamlConfiguration data() { return data; }
+    List<PetDef> defs() { return petDefs; }
+    void msgPublic(CommandSender s, String m) { msg(s, m); }
 
     @Override
     public void onEnable() {
@@ -43,10 +48,13 @@ public final class WylPets extends JavaPlugin implements Listener {
         Bukkit.getScheduler().runTaskLater(this, this::loadPets, 40L);
         // připomínka hotových vajec/výprav
         Bukkit.getScheduler().runTaskTimer(this, this::remind, 20L * 60, 20L * 300);
+        web = new Web(this);
+        Bukkit.getPluginManager().registerEvents(web, this);
+        Bukkit.getScheduler().runTaskLater(this, web::start, 60L);
         getLogger().info("WylPets zapnut – líheň a expedice.");
     }
 
-    private void save() { try { data.save(dataFile); } catch (Exception e) { getLogger().warning("data.yml: " + e.getMessage()); } }
+    void save() { try { data.save(dataFile); } catch (Exception e) { getLogger().warning("data.yml: " + e.getMessage()); } }
     private static long now() { return System.currentTimeMillis() / 1000; }
     private Component c(String s) { return MM.deserialize(s).decoration(TextDecoration.ITALIC, false); }
     private void msg(CommandSender s, String m) { s.sendMessage(MM.deserialize(getConfig().getString("prefix", "") + m)); }
@@ -380,11 +388,7 @@ public final class WylPets extends JavaPlugin implements Listener {
             if (i >= keys.size()) return;
             String k = keys.get(i);
             if (run.getLong(k + ".until") > now()) return;
-            int rolls = run.getInt(k + ".rolls", 1), hours = run.getInt(k + ".hours", 8);
-            String pn = run.getString(k + ".name", k);
-            data.set(base + "." + k, null);
-            save();
-            loot(p, pn, rolls, hours);
+            claim(p, k);
             openExp(p, null, 0);
             return;
         }
@@ -408,27 +412,52 @@ public final class WylPets extends JavaPlugin implements Listener {
         if (idx < 0 || du == null) return;
         List<String> keys = new ArrayList<>(du.getKeys(false));
         if (idx >= keys.size()) return;
-        ConfigurationSection run = data.getConfigurationSection(base);
-        if (run != null && run.getKeys(false).size() >= maxExp(p)) { msg(p, "<red>Máš už maximum výprav najednou (" + maxExp(p) + ")."); return; }
         PetDef d = def(g.pet);
         if (d == null || !p.hasPermission(d.perm())) return;
         String k = keys.get(idx);
-        int hours = du.getInt(k + ".hours", 8);
-        String b = base + "." + key(d.id());
-        data.set(b + ".until", now() + hours * 3600L);
-        data.set(b + ".hours", hours);
-        data.set(b + ".rolls", du.getInt(k + ".rolls", 1) + d.tier() - 1);
-        data.set(b + ".name", d.name());
-        data.set(b + ".id", d.id());
-        save();
+        String err = startRun(p.getUniqueId(), d.id(), k, maxExp(p));
+        if (err != null) { msg(p, "<red>" + err); return; }
         p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 0.8f);
-        msg(p, "<white>" + d.name() + " vyrazil na výpravu. Vrátí se za <#ffd54a>" + hours + " h</#ffd54a>.");
+        msg(p, "<white>" + d.name() + " vyrazil na výpravu. Vrátí se za <#ffd54a>" + du.getInt(k + ".hours", 8) + " h</#ffd54a>.");
         openExp(p, null, 0);
     }
 
-    private void loot(Player p, String pet, int rolls, int hours) {
+    /** Pošle peta na výpravu (hra i web). Vrací chybu, nebo null. */
+    String startRun(UUID u, String petId, String durKey, int max) {
+        PetDef d = def(petId);
+        if (d == null || d.mount()) return "Neznámý mazlíček.";
+        ConfigurationSection du = getConfig().getConfigurationSection("expedition.durations");
+        if (du == null || !du.contains(durKey)) return "Neznámá délka výpravy.";
+        String base = "exp." + u;
+        ConfigurationSection run = data.getConfigurationSection(base);
+        if (run != null && run.contains(key(d.id()))) return "Tenhle mazlíček je už na výpravě.";
+        if (run != null && run.getKeys(false).size() >= max) return "Máš už maximum výprav najednou (" + max + ").";
+        int hours = du.getInt(durKey + ".hours", 8);
+        String b = base + "." + key(d.id());
+        data.set(b + ".until", now() + hours * 3600L);
+        data.set(b + ".hours", hours);
+        data.set(b + ".rolls", du.getInt(durKey + ".rolls", 1) + d.tier() - 1);
+        data.set(b + ".name", d.name());
+        data.set(b + ".id", d.id());
+        save();
+        if (web != null) web.dirty = true;
+        return null;
+    }
+
+    /** Vyzvedne hotovou výpravu a dá kořist hráči. */
+    List<String> claim(Player p, String k) {
+        String b = "exp." + p.getUniqueId() + "." + k;
+        int rolls = data.getInt(b + ".rolls", 1), hours = data.getInt(b + ".hours", 8);
+        String pn = data.getString(b + ".name", k);
+        data.set(b, null);
+        save();
+        if (web != null) web.dirty = true;
+        return loot(p, pn, rolls, hours);
+    }
+
+    private List<String> loot(Player p, String pet, int rolls, int hours) {
         ConfigurationSection ls = getConfig().getConfigurationSection("expedition.loot");
-        if (ls == null) return;
+        if (ls == null) return List.of();
         List<String> got = new ArrayList<>();
         boolean rare = false;
         for (int r = 0; r < rolls; r++) {
@@ -452,6 +481,9 @@ public final class WylPets extends JavaPlugin implements Listener {
             Component b = MM.deserialize(getConfig().getString("prefix", "") + "<#5bc8ff>" + p.getName() + "</#5bc8ff> <white>– mazlíček " + pet + " přinesl z výpravy vzácný nález! ✨");
             for (Player o : Bukkit.getOnlinePlayers()) o.sendMessage(b);
         }
+        List<String> plain = new ArrayList<>();
+        for (String g2 : got) plain.add(g2.replaceAll("<[^>]+>", ""));
+        return plain;
     }
 
     // ---------- připomínky ----------
@@ -498,7 +530,10 @@ public final class WylPets extends JavaPlugin implements Listener {
         if (n.equals("lihen")) { if (s instanceof Player p) openHatch(p); return true; }
         if (n.equals("expedice")) { if (s instanceof Player p) openExp(p, null, 0); return true; }
         if (!s.hasPermission("wylpets.admin")) return true;
-        if (a.length >= 1 && a[0].equalsIgnoreCase("reload")) { reloadConfig(); loadPets(); s.sendMessage("WylPets config načten."); return true; }
+        if (a.length >= 4 && a[0].equalsIgnoreCase("websend")) { s.sendMessage(web.send(a[1], a[2], a[3])); return true; }
+        if (a.length >= 3 && a[0].equalsIgnoreCase("webclaim")) { s.sendMessage(web.claim(a[1], a[2])); return true; }
+        if (a.length >= 1 && a[0].equalsIgnoreCase("websync")) { web.load(); for (Player o : Bukkit.getOnlinePlayers()) web.cache(o); web.push(); s.sendMessage("OK websync"); return true; }
+        if (a.length >= 1 && a[0].equalsIgnoreCase("reload")) { reloadConfig(); loadPets(); if (web != null) { web.load(); web.dirty = true; } s.sendMessage("WylPets config načten."); return true; }
         if (a.length >= 3 && a[0].equalsIgnoreCase("give")) {
             String id = a[1].equalsIgnoreCase("scepter") ? "drakonin:drakonin_scepter" : getConfig().getString("hatchery.egg-item", "drakonin:drakonin_egg");
             Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "iagive " + a[2] + " " + id + " " + (a.length > 3 ? a[3] : "1"));
