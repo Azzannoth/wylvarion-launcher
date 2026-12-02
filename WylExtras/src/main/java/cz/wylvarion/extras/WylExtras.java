@@ -207,6 +207,20 @@ public final class WylExtras extends JavaPlugin implements Listener {
                     s.sendMessage(spawners.give(a[1], a[2], amt) ? "OK spawner " + a[1] + " " + a[2] + " x" + amt : "Hráč " + a[1] + " není online");
                     return true;
                 }
+                if (a.length >= 4 && a[0].equalsIgnoreCase("crateitem")) {
+                    // /wx crateitem <hráč> <truhla> <klíč z internal-storage> [počet]
+                    org.bukkit.entity.Player t = Bukkit.getPlayerExact(a[1]);
+                    if (t == null) { s.sendMessage("Hráč " + a[1] + " není online"); return true; }
+                    File cf = new File(getDataFolder().getParentFile(), "PhoenixCrates/crates/" + a[2].replaceAll("[^A-Za-z0-9_-]", "") + ".yml");
+                    org.bukkit.inventory.ItemStack it = cf.exists() ? YamlConfiguration.loadConfiguration(cf).getItemStack("internal-storage.items." + a[3]) : null;
+                    if (it == null) { s.sendMessage("Předmět " + a[3] + " v truhle " + a[2] + " nenalezen"); return true; }
+                    int n = 1;
+                    if (a.length >= 5) try { n = Math.max(1, Math.min(64, Integer.parseInt(a[4]))); } catch (NumberFormatException ignored) {}
+                    it = it.clone(); it.setAmount(n);
+                    for (org.bukkit.inventory.ItemStack left : t.getInventory().addItem(it).values()) t.getWorld().dropItemNaturally(t.getLocation(), left);
+                    s.sendMessage("OK crateitem " + t.getName() + " " + a[3] + " x" + n);
+                    return true;
+                }
                 if (a.length >= 2 && a[0].equalsIgnoreCase("setspawner")) {
                     if (!(s instanceof org.bukkit.entity.Player p)) { s.sendMessage("Jen ve hře."); return true; }
                     org.bukkit.entity.EntityType t = Spawners.parse(a[1]);
@@ -234,7 +248,7 @@ public final class WylExtras extends JavaPlugin implements Listener {
             case "poklad": return List.of("start", "stop", "tp");
             case "bossi": return List.of("spawn", "stop");
             case "mesic": return List.of("start", "stop");
-            case "wx": return List.of("reload", "deliver", "spawner", "setspawner", "status");
+            case "wx": return List.of("reload", "deliver", "spawner", "setspawner", "crateitem", "status");
         }
         return Collections.emptyList();
     }
