@@ -616,7 +616,15 @@ public final class WylPass extends JavaPlugin implements Listener {
                 return true;
             case "premium":
                 if (!admin || a.length < 2) break;
-                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "lp user " + a[1] + " permission set " + getConfig().getString("season.premium-permission", "wylpass.premium") + " true");
+                // Premium platí jen do konce sezóny (season.end, konec dne v Praze) – pak samo vyprší.
+                String perm = getConfig().getString("season.premium-permission", "wylpass.premium");
+                long left;
+                try {
+                    left = java.time.Duration.between(java.time.ZonedDateTime.now(java.time.ZoneId.of("Europe/Prague")),
+                            java.time.LocalDate.parse(getConfig().getString("season.end", "2027-02-28")).plusDays(1).atStartOfDay(java.time.ZoneId.of("Europe/Prague"))).getSeconds();
+                } catch (Exception ex) { left = 0; }
+                if (left > 60) Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "lp user " + a[1] + " permission settemp " + perm + " true " + left + "s replace");
+                else Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "lp user " + a[1] + " permission set " + perm + " true");
                 Player tp = Bukkit.getPlayerExact(a[1]);
                 if (tp != null) tp.sendMessage(MM.deserialize(getConfig().getString("prefix", "") + "<#ffd54a><b>Premium pass odemčen!</b> <white>Díky za podporu ❤ Otevři <#5BC8FF>/pass</#5BC8FF>."));
                 s.sendMessage("Premium pass nastaven: " + a[1]); return true;
