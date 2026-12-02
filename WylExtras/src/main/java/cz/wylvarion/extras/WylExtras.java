@@ -39,6 +39,7 @@ public final class WylExtras extends JavaPlugin implements Listener {
     private String webUrl, webSecret;
     private volatile boolean webDirty = true;
     private Spawners spawners;
+    private SetFix setFix;
 
     @Override
     public void onEnable() {
@@ -57,6 +58,8 @@ public final class WylExtras extends JavaPlugin implements Listener {
         Bukkit.getPluginManager().registerEvents(moon, this);
         Bukkit.getPluginManager().registerEvents(spawners, this);
         Bukkit.getScheduler().runTaskLater(this, spawners::boostLoaded, 40L);
+        setFix = new SetFix(this);
+        setFix.start();
         treasure.start();
         boss.start();
         moon.start();
@@ -231,7 +234,7 @@ public final class WylExtras extends JavaPlugin implements Listener {
                     return true;
                 }
                 if (a.length >= 1 && a[0].equalsIgnoreCase("reload")) {
-                    reloadConfig(); loadWeb(); boss.reload(); webDirty = true; spawners.boostLoaded();
+                    reloadConfig(); loadWeb(); boss.reload(); webDirty = true; spawners.boostLoaded(); setFix.load();
                     s.sendMessage(msg("<green>WylExtras config načten."));
                     return true;
                 }
