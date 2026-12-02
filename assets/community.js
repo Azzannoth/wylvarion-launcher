@@ -1962,7 +1962,12 @@
     <h3>Master bedna</h3>
     <p>Na spawnu mezi Vote a Quest bednou. Master klíče získáš za <a href="#wiki/hlasovaci-questy">hlasovací questy</a>, z passu a z expedic. Uvnitř: peníze, gemy, klíče se skiny, ledové bloky, froglighty, 13 druhů spawnerů, Elytra, Beacon, netherit, Drakonin vejce a <strong>Master PvP set</strong> (silný proti hráčům).</p>
     <h3>🎄 Vánoční bedna (limitka)</h3>
-    <p>Jen do Vánoc. Klíč koupíš v <a href="#shop">obchodě</a> nebo vytočíš v kole štěstí. Uvnitř je <strong>Vánoční set</strong> (nejsilnější PvE set), Santa, Elfí a Perníčkový set, 2× Master klíč, až 100 000 $, 150 gemů, Elytra, Beacon, spawnery a Drakonin vejce.</p>`);
+    <p>Jen do Vánoc. Klíč koupíš v <a href="#shop">obchodě</a> nebo vytočíš v kole štěstí.</p>
+    <ul><li><strong>Santa set</strong> (skin, Protection VI, Unbreaking VI, Mending, Thorns III) – nejsilnější. Celý set naráz má šanci jen 0,5 %.</li>
+    <li><strong>Elf set</strong> (rychlost, šance uhnout) a <strong>Perníčkový set</strong> (odolnost, bonus při nízkém HP) – Protection V, Unbreaking V, Mending.</li>
+    <li>Každý skin set má bonus za 2 a 4 kusy (podívej se do <em>/sety</em>).</li>
+    <li>Vánoční meč a sekera, mazlíčci <strong>Ledový tučňák</strong> a vzácný <strong>Císařský tučňák</strong>, zimní balíček.</li>
+    <li>Až 100 000 $, 150 gemů, Master/Glacial/Mystic klíče, Elytra, Beacon, netherit, Drakonin vejce i žezlo a velmi vzácně spawnery.</li></ul>`);
 
   add('hlasovaci-questy', 'experience_bottle', 'Hlasovací questy', '100 questů za hlasování – každý milník dává peníze a Master klíče.', ['Ekonomika'], `
     <p>Za každý hlas na serverlistech se ti <strong>automaticky</strong> počítá postup ve <strong>100 hlasovacích questech</strong> (od 10 do 100 000 hlasů). Otevřeš je příkazem <code>/votequesty</code>.</p>
