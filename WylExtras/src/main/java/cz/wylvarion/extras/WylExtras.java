@@ -214,11 +214,11 @@ public final class WylExtras extends JavaPlugin implements Listener {
                     File cf = new File(getDataFolder().getParentFile(), "PhoenixCrates/crates/" + a[2].replaceAll("[^A-Za-z0-9_-]", "") + ".yml");
                     org.bukkit.inventory.ItemStack it = cf.exists() ? YamlConfiguration.loadConfiguration(cf).getItemStack("internal-storage.items." + a[3]) : null;
                     if (it == null) { s.sendMessage("Předmět " + a[3] + " v truhle " + a[2] + " nenalezen"); return true; }
-                    int n = 1;
-                    if (a.length >= 5) try { n = Math.max(1, Math.min(64, Integer.parseInt(a[4]))); } catch (NumberFormatException ignored) {}
-                    it = it.clone(); it.setAmount(n);
+                    int cnt = 1;
+                    if (a.length >= 5) try { cnt = Math.max(1, Math.min(64, Integer.parseInt(a[4]))); } catch (NumberFormatException ignored) {}
+                    it = it.clone(); it.setAmount(cnt);
                     for (org.bukkit.inventory.ItemStack left : t.getInventory().addItem(it).values()) t.getWorld().dropItemNaturally(t.getLocation(), left);
-                    s.sendMessage("OK crateitem " + t.getName() + " " + a[3] + " x" + n);
+                    s.sendMessage("OK crateitem " + t.getName() + " " + a[3] + " x" + cnt);
                     return true;
                 }
                 if (a.length >= 2 && a[0].equalsIgnoreCase("setspawner")) {
