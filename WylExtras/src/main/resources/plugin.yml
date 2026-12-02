@@ -1,5 +1,5 @@
 name: WylExtras
-version: 1.0.5
+version: 1.0.6
 main: cz.wylvarion.extras.WylExtras
 api-version: '1.21'
 author: Wylvarion
@@ -20,7 +20,7 @@ commands:
     aliases: [prokletymesic, krvavymesic]
   wx:
     description: WylExtras admin
-    usage: /wx <reload|deliver|status>
+    usage: /wx <reload|deliver|spawner|setspawner|status>
 permissions:
   wylextras.admin:
     default: op

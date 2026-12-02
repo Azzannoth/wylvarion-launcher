@@ -38,6 +38,7 @@ public final class WylExtras extends JavaPlugin implements Listener {
     private HttpClient http;
     private String webUrl, webSecret;
     private volatile boolean webDirty = true;
+    private Spawners spawners;
 
     @Override
     public void onEnable() {
@@ -49,10 +50,12 @@ public final class WylExtras extends JavaPlugin implements Listener {
         treasure = new Treasure(this);
         boss = new WorldBoss(this);
         moon = new CursedMoon(this);
+        spawners = new Spawners(this);
         Bukkit.getPluginManager().registerEvents(this, this);
         Bukkit.getPluginManager().registerEvents(treasure, this);
         Bukkit.getPluginManager().registerEvents(boss, this);
         Bukkit.getPluginManager().registerEvents(moon, this);
+        Bukkit.getPluginManager().registerEvents(spawners, this);
         treasure.start();
         boss.start();
         moon.start();
@@ -197,6 +200,21 @@ public final class WylExtras extends JavaPlugin implements Listener {
                     s.sendMessage("OK deliver " + a[1] + " " + a[2]);
                     return true;
                 }
+                if (a.length >= 3 && a[0].equalsIgnoreCase("spawner")) {
+                    int amt = 1;
+                    if (a.length >= 4) try { amt = Integer.parseInt(a[3]); } catch (NumberFormatException ignored) {}
+                    if (Spawners.parse(a[2]) == null) { s.sendMessage("Neznámý mob: " + a[2]); return true; }
+                    s.sendMessage(spawners.give(a[1], a[2], amt) ? "OK spawner " + a[1] + " " + a[2] + " x" + amt : "Hráč " + a[1] + " není online");
+                    return true;
+                }
+                if (a.length >= 2 && a[0].equalsIgnoreCase("setspawner")) {
+                    if (!(s instanceof org.bukkit.entity.Player p)) { s.sendMessage("Jen ve hře."); return true; }
+                    org.bukkit.entity.EntityType t = Spawners.parse(a[1]);
+                    if (t == null) { s.sendMessage(msg("<red>Neznámý mob: " + a[1])); return true; }
+                    org.bukkit.block.Block b = p.getTargetBlockExact(6);
+                    s.sendMessage(msg(Spawners.setBlock(b, t) ? "<green>Spawner nastaven na " + Spawners.czName(t) + "." : "<red>Nedíváš se na spawner."));
+                    return true;
+                }
                 if (a.length >= 1 && a[0].equalsIgnoreCase("reload")) {
                     reloadConfig(); loadWeb(); boss.reload(); webDirty = true;
                     s.sendMessage(msg("<green>WylExtras config načten."));
@@ -216,7 +234,7 @@ public final class WylExtras extends JavaPlugin implements Listener {
             case "poklad": return List.of("start", "stop", "tp");
             case "bossi": return List.of("spawn", "stop");
             case "mesic": return List.of("start", "stop");
-            case "wx": return List.of("reload", "deliver", "status");
+            case "wx": return List.of("reload", "deliver", "spawner", "setspawner", "status");
         }
         return Collections.emptyList();
     }
