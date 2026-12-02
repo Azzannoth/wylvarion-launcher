@@ -1,5 +1,5 @@
 name: WylChatGames
-version: 1.0.0
+version: 1.0.1
 main: cz.wylvarion.chatgames.WylChatGames
 api-version: '1.21'
 author: Wylvarion

@@ -5,7 +5,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
-import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.command.Command;
@@ -278,17 +277,15 @@ public final class WylChatGames extends JavaPlugin implements Listener {
 
     private void announce(Game g, int secs) {
         String line = "<dark_gray><st>                                                  </st>";
-        String hint = g.exact() ? "<gray>Musí sedět <white>přesně</white> (velká/malá písmena)." : "<gray>Na velkých písmenech ani háčcích nezáleží.";
+        String ty = g.type();
+        boolean textGame = ty.equals("unscramble") || ty.equals("unreverse") || ty.equals("fillout") || ty.equals("trivia");
+        String hint = g.exact() ? "<gray>Musí sedět <white>přesně</white> (velká/malá písmena)." : textGame ? "<gray>Na velkých písmenech ani háčcích nezáleží." : "";
         Component c = MM.deserialize(line + "\n" + prefix() + " <dark_gray>»</dark_gray> <#a855f7><b>" + NAMES.get(g.type()) + "</b>\n"
                 + "<gray>" + TASKS.get(g.type()) + " <white>(" + secs + " s)</white>\n"
-                + "  <white><b>" + esc(g.shown()) + "</b>\n" + hint + "\n" + line);
+                + "  <white><b>" + esc(g.shown()) + "</b>\n" + (hint.isEmpty() ? "" : hint + "\n") + line);
         send(c);
-        Title t = Title.title(MM.deserialize("<white><b>" + esc(g.type().equals("trivia") ? "Kvíz" : g.shown()) + "</b>"),
-                MM.deserialize("<gray>" + (g.type().equals("trivia") ? "Koukni do chatu!" : NAMES.get(g.type()))),
-                Title.Times.times(Duration.ofMillis(300), Duration.ofSeconds(3), Duration.ofMillis(500)));
         boolean snd = getConfig().getBoolean("sound", true);
         for (Player p : Bukkit.getOnlinePlayers()) if (shows(p)) {
-            if (getConfig().getBoolean("titles", true)) p.showTitle(t);
             if (snd) p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.6f, 1.4f);
         }
     }
