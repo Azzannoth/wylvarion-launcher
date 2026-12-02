@@ -798,3 +798,9 @@
 .key-stars.s4 small{color:#7fe7ff;}
 
 .key-stars span b.half{font-weight:inherit;background:linear-gradient(90deg,#ffd54a 50%,rgba(255,255,255,.15) 50%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;}
+
+/* Síň slávy – ikonky odznaků nesmí dědit velikost skinu/hlavy */
+#panel-slava .bd-mini{align-items:center;}
+#panel-slava .bd-mini > i{overflow:hidden;display:grid;place-items:center;flex:0 0 auto;}
+#panel-slava .bd-mini .ic{width:17px!important;height:17px!important;display:block;}
+#panel-slava .bd-mini img{width:17px!important;height:17px!important;max-width:none!important;max-height:none!important;margin:0!important;position:static!important;transform:none!important;filter:none;object-fit:contain;image-rendering:pixelated;}
