@@ -1,5 +1,5 @@
 name: WylPets
-version: '1.1.1'
+version: 1.1.3
 main: cz.wylvarion.pets.WylPets
 api-version: '1.21'
 author: Wylvarion

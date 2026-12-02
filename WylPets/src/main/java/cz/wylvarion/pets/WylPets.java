@@ -130,6 +130,9 @@ public final class WylPets extends JavaPlugin implements Listener {
                 "<gray>klikni na něj a dej ho do volného hnízda.",
                 "<gray>Za <white>" + (hours >= 48 ? hours / 24 + " dní" : hours + " h") + "</white> se vylíhne mládě drakonina,",
                 "<gray>klidně i když nejsi online.",
+                "<#ff5a7a>Pozor: vylíhne se jen <white>" + fmtPct(getConfig().getDouble("hatchery.hatch-chance", 100)) + "</white> vajec,",
+                "<#ff5a7a>ostatní prasknou a nic z nich nebude.",
+                "<#ffd54a>Jen " + fmtPct(getConfig().getDouble("hatchery.mount-chance", 0)) + " šance: rovnou dospělý létající drak!",
                 "",
                 "<#c084fc>Vzácné barvy: <#ff3d1f>Volcanic</#ff3d1f>, <#6b6bff>Night</#6b6bff>, <#b05cff>Dark",
                 "<dark_gray>Vejce padají z výprav, beden a eventů."), true));
@@ -141,7 +144,7 @@ public final class WylPets extends JavaPlugin implements Listener {
             long until = data.getLong(base + i, 0);
             if (until == 0) inv.setItem(pos[i], item(Material.HAY_BLOCK, "<#ffd54a>Volné hnízdo", List.of("<gray>Klikni na vejce ve svém inventáři", "<gray>a vlož ho sem."), false));
             else if (until > now()) inv.setItem(pos[i], withText(iaItem(egg, Material.DRAGON_EGG), "<#ff8a3d>Vejce se zahřívá…", List.of("<gray>Vylíhne se za <white>" + left(until - now())), false));
-            else inv.setItem(pos[i], withText(iaItem(egg, Material.DRAGON_EGG), "<#36f397><b>Vejce praská! ▶ Klikni</b>", List.of("<gray>Mládě je připravené k vylíhnutí."), true));
+            else inv.setItem(pos[i], withText(iaItem(egg, Material.DRAGON_EGG), "<#36f397><b>Vejce praská! ▶ Klikni</b>", List.of("<gray>Uvidíme, jestli se něco vylíhne…"), true));
         }
         inv.setItem(22, item(Material.BARRIER, "<red>Zavřít", List.of(), false));
         p.openInventory(inv);
@@ -178,7 +181,33 @@ public final class WylPets extends JavaPlugin implements Listener {
         return false;
     }
 
+    private static String fmtPct(double d) { return (d == Math.floor(d) ? String.valueOf((long) d) : String.valueOf(d)) + " %"; }
+
     private void hatch(Player p) {
+        double mChance = getConfig().getDouble("hatchery.mount-chance", 0);
+        ConfigurationSection ms = getConfig().getConfigurationSection("hatchery.mounts");
+        if (ms != null && !ms.getKeys(false).isEmpty() && rnd.nextDouble() * 100 < mChance) {
+            double mt = 0;
+            for (String k : ms.getKeys(false)) mt += ms.getDouble(k + ".weight", 1);
+            double mr = rnd.nextDouble() * mt;
+            String mk = null;
+            for (String k : ms.getKeys(false)) { mr -= ms.getDouble(k + ".weight", 1); if (mr <= 0) { mk = k; break; } }
+            if (mk == null) mk = ms.getKeys(false).iterator().next();
+            String mn = ms.getString(mk + ".name", mk), mp = ms.getString(mk + ".perm", "");
+            p.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.8f, 1.2f);
+            p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
+            if (!mp.isEmpty() && p.hasPermission(mp)) {
+                run(getConfig().getStringList("hatchery.duplicate-rewards"), p.getName());
+                msg(p, "<white>Z vejce vylezl " + mn + "<white>, ale toho už máš. Dostáváš <#ffd54a>" + getConfig().getString("hatchery.duplicate-text", "odměnu") + "</#ffd54a>.");
+                return;
+            }
+            Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "lp user " + p.getName() + " permission set " + mp + " true");
+            p.showTitle(net.kyori.adventure.title.Title.title(MM.deserialize("<#ffd54a><b>LEGENDÁRNÍ!</b>"), MM.deserialize(mn)));
+            msg(p, "<white>Z vejce vylezl rovnou dospělý " + mn + "<white>! Můžeš na něm létat – najdeš ho v <#5bc8ff>/pets</#5bc8ff>.");
+            Component b = MM.deserialize(getConfig().getString("prefix", "") + "<#5bc8ff>" + p.getName() + "</#5bc8ff> <white>vylíhl z vejce <#ffd54a><b>dospělého</b></#ffd54a> " + mn + "<white>! Šance byla " + fmtPct(mChance) + " 🐉");
+            for (Player o : Bukkit.getOnlinePlayers()) o.sendMessage(b);
+            return;
+        }
         ConfigurationSection rs = getConfig().getConfigurationSection("hatchery.results");
         if (rs == null) return;
         double tot = 0;
@@ -189,6 +218,13 @@ public final class WylPets extends JavaPlugin implements Listener {
         if (pick == null) pick = rs.getKeys(false).iterator().next();
         String name = rs.getString(pick + ".name", pick), perm = rs.getString(pick + ".perm", "");
         p.playSound(p.getLocation(), Sound.BLOCK_SNIFFER_EGG_CRACK, 1f, 1f);
+        double chance = getConfig().getDouble("hatchery.hatch-chance", 100);
+        if (rnd.nextDouble() * 100 >= chance) {
+            p.playSound(p.getLocation(), Sound.BLOCK_GLASS_BREAK, 1f, 0.7f);
+            p.showTitle(net.kyori.adventure.title.Title.title(MM.deserialize("<#8a8a8a><b>Křup…</b>"), MM.deserialize("<gray>Vejce prasklo a nic se nevylíhlo.")));
+            msg(p, "<gray>Vejce prasklo… a nic se z něj nevylíhlo. Drakoninové se líhnou jen vzácně (<white>" + fmtPct(chance) + "</white>).");
+            return;
+        }
         p.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_FLAP, 0.6f, 1.6f);
         if (!perm.isEmpty() && p.hasPermission(perm)) {
             run(getConfig().getStringList("hatchery.duplicate-rewards"), p.getName());

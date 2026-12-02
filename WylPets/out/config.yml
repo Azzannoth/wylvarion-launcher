@@ -1,0 +1,45 @@
+prefix: '<gradient:#ff8a3d:#c084fc><b>Líheň</b></gradient> <dark_gray>»</dark_gray> '
+
+hatchery:
+  egg-item: 'drakonin:drakonin_egg'
+  hatch-hours: 168      # 7 dní
+  slots: 2               # +1 s oprávněním wylpets.slots.3
+  # co se vylíhne (váha = šance); vzácnější barvy mají menší váhu
+  results:
+    fire:     {weight: 20, name: '<#ff6a3d>Baby Drakonin – Fire',     perm: 'mcpets.nocsy_drakonin_baby.fire'}
+    forest:   {weight: 20, name: '<#7dd35a>Baby Drakonin – Forest',   perm: 'mcpets.nocsy_drakonin_baby.forest'}
+    water:    {weight: 18, name: '<#5bc8ff>Baby Drakonin – Water',    perm: 'mcpets.nocsy_drakonin_baby.water'}
+    cloud:    {weight: 15, name: '<#e8f2ff>Baby Drakonin – Cloud',    perm: 'mcpets.nocsy_drakonin_baby.cloud'}
+    poison:   {weight: 12, name: '<#9be15d>Baby Drakonin – Poison',   perm: 'mcpets.nocsy_drakonin_baby.poison'}
+    volcanic: {weight: 7,  name: '<#ff3d1f>Baby Drakonin – Volcanic', perm: 'mcpets.nocsy_drakonin_baby.volcanic', rare: true}
+    night:    {weight: 5,  name: '<#6b6bff>Baby Drakonin – Night',    perm: 'mcpets.nocsy_drakonin_baby.night', rare: true}
+    dark:     {weight: 3,  name: '<#b05cff>Baby Drakonin – Dark',     perm: 'mcpets.nocsy_drakonin_baby.dark', rare: true}
+  # když už hráč vylíhnutou barvu má
+  duplicate-rewards: ['eco give %player% 5000', 'gems give %player% 10']
+  duplicate-text: '5 000 $ a 10 gemů'
+
+expedition:
+  max-active: 2          # +1 s oprávněním wylpets.slots.3
+  # mazlíčci se berou automaticky z MCPets (ikona, název, oprávnění); síla podle pravidel (první shoda)
+  tier-rules:
+    drakonin_adult: {match: 'Nocsy_Drakonin-.*', tier: 3}
+    amethyst: {match: 'AmethystDragon.*', tier: 3}
+    wylvarion: {match: 'wyl?_.*', tier: 2}
+    babies: {match: '.*Baby.*', tier: 1}
+  durations:
+    d8:  {hours: 8,  name: 'Průzkum (8 h)',          icon: LEATHER_BOOTS, rolls: 2}
+    d16: {hours: 16, name: 'Výprava (16 h)',         icon: IRON_BOOTS, rolls: 4}
+    d32: {hours: 32, name: 'Velká výprava (32 h)',   icon: DIAMOND_BOOTS, rolls: 7}
+    d64: {hours: 64, name: 'Legendární výprava (64 h)', icon: NETHERITE_BOOTS, rolls: 12}
+  loot:
+    money_s: {weight: 30, text: '1 500 $', commands: ['eco give %player% 1500']}
+    money_m: {weight: 12, text: '4 000 $', commands: ['eco give %player% 4000']}
+    xp: {weight: 20, text: '16× XP lahvička', commands: ['give %player% experience_bottle 16']}
+    gems: {weight: 10, text: '5 gemů', commands: ['gems give %player% 5']}
+    vote: {weight: 10, text: 'Vote klíč', commands: ['phoenixc giveKey vote %player% 1']}
+    diamonds: {weight: 8, text: '3× Diamant', commands: ['give %player% diamond 3']}
+    food: {weight: 12, text: '16× Zlatá mrkev', commands: ['give %player% golden_carrot 16']}
+    mystic: {weight: 3, text: 'Mystic klíč', commands: ['phoenixc giveKey mystic %player% 1'], min-hours: 16}
+    master: {weight: 0.8, text: 'Master klíč!', commands: ['phoenixc giveKey master %player% 1'], rare: true, min-hours: 32}
+    egg: {weight: 1.2, text: 'Drakonin vejce!', commands: ['iagive %player% drakonin:drakonin_egg 1'], rare: true, min-hours: 16}
+    scepter: {weight: 0.6, text: 'Drakonin žezlo (evoluce)!', commands: ['iagive %player% drakonin:drakonin_scepter 1'], rare: true, min-hours: 32}

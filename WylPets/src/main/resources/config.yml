@@ -2,7 +2,18 @@ prefix: '<gradient:#ff8a3d:#c084fc><b>Líheň</b></gradient> <dark_gray>»</dark
 
 hatchery:
   egg-item: 'drakonin:drakonin_egg'
-  hatch-hours: 168      # 7 dní
+  hatch-hours: 336      # 14 dní
+  hatch-chance: 5       # % šance, že se vylíhne (jinak vejce praskne)
+  mount-chance: 0.5     # % šance, že z vejce vyleze rovnou dospělý drakonin (mount)
+  mounts:
+    fire:     {weight: 20, name: '<#ff6a3d>Drakonin – Fire',     perm: 'mcpets.nocsy_drakonin.fire'}
+    forest:   {weight: 20, name: '<#7dd35a>Drakonin – Forest',   perm: 'mcpets.nocsy_drakonin.forest'}
+    water:    {weight: 18, name: '<#5bc8ff>Drakonin – Water',    perm: 'mcpets.nocsy_drakonin.water'}
+    cloud:    {weight: 15, name: '<#e8f2ff>Drakonin – Cloud',    perm: 'mcpets.nocsy_drakonin.cloud'}
+    poison:   {weight: 12, name: '<#9be15d>Drakonin – Poison',   perm: 'mcpets.nocsy_drakonin.poison'}
+    volcanic: {weight: 7,  name: '<#ff3d1f>Drakonin – Volcanic', perm: 'mcpets.nocsy_drakonin.volcanic'}
+    night:    {weight: 5,  name: '<#6b6bff>Drakonin – Night',    perm: 'mcpets.nocsy_drakonin.night'}
+    dark:     {weight: 3,  name: '<#b05cff>Drakonin – Dark',     perm: 'mcpets.nocsy_drakonin.dark'}
   slots: 2               # +1 s oprávněním wylpets.slots.3
   # co se vylíhne (váha = šance); vzácnější barvy mají menší váhu
   results:
