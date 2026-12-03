@@ -263,7 +263,10 @@ public final class WylPass extends JavaPlugin implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent e) {
-        placed.add(key(e.getBlockPlaced()));
+        Material pm = e.getBlockPlaced().getType();
+        // zasazené plodiny nesledujeme – počítají se až dozrálé (věk = max), takže zneužít to nejde
+        if (!(Tag.CROPS.isTagged(pm) || pm == Material.NETHER_WART || pm == Material.COCOA))
+            placed.add(key(e.getBlockPlaced()));
         if (placed.size() > 50000) { Iterator<Long> it = placed.iterator(); for (int i = 0; i < 10000 && it.hasNext(); i++) { it.next(); it.remove(); } }
         progress(e.getPlayer(), "PLACE", null, 1);
     }
