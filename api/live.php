@@ -60,7 +60,10 @@ function lv_online(): array {
 }
 /** Streamuje Wylvarion? Musí hrát Minecraft a buď mít Wylvarion v názvu streamu, nebo být tvůrce zrovna na serveru. */
 function lv_is_wyl(array $s, string $nick, array $online): bool {
-    if (stripos($s['game'], 'minecraft') === false) return false;
+    // hra se občas nepodaří zjistit (prázdná / chybová odpověď) – pak rozhoduje název a online stav
+    $g = trim($s['game']);
+    $known = $g !== '' && stripos($g, 'error') === false && stripos($g, 'not found') === false;
+    if ($known && stripos($g, 'minecraft') === false) return false;
     return stripos($s['title'], 'wylvarion') !== false || in_array(strtolower($nick), $online, true);
 }
 
