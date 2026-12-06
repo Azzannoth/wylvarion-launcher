@@ -26,7 +26,7 @@ function lv_creators(): array {
     }
     return $out;
 }
-function lv_get(string $url, int $timeout = 4): ?string {
+function lv_get(string $url, int $timeout = 8): ?string {
     $ctx = stream_context_create(['http' => ['timeout' => $timeout, 'ignore_errors' => true,
         'header' => "User-Agent: Mozilla/5.0 (Wylvarion web; +https://wylvarion.cz)\r\nAccept: application/json, text/plain\r\n"]]);
     $r = @file_get_contents($url, false, $ctx);
@@ -35,23 +35,33 @@ function lv_get(string $url, int $timeout = 4): ?string {
 function lv_check(array $ch): ?array {
     if ($ch['p'] === 'twitch') {
         $up = lv_get('https://decapi.me/twitch/uptime/' . rawurlencode($ch['u']));
-        if ($up === null || $up === '' || stripos($up, 'offline') !== false || stripos($up, 'not found') !== false || stripos($up, 'error') !== false) return null;
+        if ($up === null || $up === '') return ['err' => true];   // nepodařilo se zjistit – nechá se předchozí stav
+        if (stripos($up, 'offline') !== false || stripos($up, 'not found') !== false) return null;
+        if (stripos($up, 'error') !== false || !preg_match('/\d/', $up)) return ['err' => true];
         $title = (string)lv_get('https://decapi.me/twitch/title/' . rawurlencode($ch['u']));
         $game = (string)lv_get('https://decapi.me/twitch/game/' . rawurlencode($ch['u']));
         return ['platform' => 'twitch', 'channel' => $ch['u'], 'url' => 'https://www.twitch.tv/' . $ch['u'], 'title' => mb_substr($title, 0, 140), 'game' => mb_substr($game, 0, 60)];
     }
     if ($ch['p'] === 'kick') {
         $j = json_decode((string)lv_get('https://kick.com/api/v2/channels/' . rawurlencode($ch['u'])), true);
-        $ls = is_array($j) ? ($j['livestream'] ?? null) : null;
+        if (!is_array($j)) return ['err' => true];
+        $ls = $j['livestream'] ?? null;
         if (!$ls || empty($ls['is_live'])) return null;
         return ['platform' => 'kick', 'channel' => $ch['u'], 'url' => 'https://kick.com/' . $ch['u'],
             'title' => mb_substr((string)($ls['session_title'] ?? ''), 0, 140), 'game' => mb_substr((string)($ls['categories'][0]['name'] ?? ''), 0, 60)];
     }
     return null;
 }
-/** Streamuje Wylvarion? Musí hrát Minecraft A mít Wylvarion v názvu streamu (jinak se neoznamuje ani nepočítá). */
-function lv_is_wyl(array $s): bool {
-    return stripos($s['game'], 'minecraft') !== false && stripos($s['title'], 'wylvarion') !== false;
+/** Hráči právě online na serveru (posílá je server přes mc-sync). */
+function lv_online(): array {
+    $s = store_load('mcstate');
+    if (empty($s['online_at']) || $s['online_at'] < time() - 900) return [];
+    return array_map('strtolower', $s['online'] ?? []);
+}
+/** Streamuje Wylvarion? Musí hrát Minecraft a buď mít Wylvarion v názvu streamu, nebo být tvůrce zrovna na serveru. */
+function lv_is_wyl(array $s, string $nick, array $online): bool {
+    if (stripos($s['game'], 'minecraft') === false) return false;
+    return stripos($s['title'], 'wylvarion') !== false || in_array(strtolower($nick), $online, true);
 }
 
 if (isset($_GET['probe'])) {   // diagnostika: syrová odpověď decapi pro jeden kanál
@@ -70,11 +80,20 @@ if (($state['at'] ?? 0) < time() - LIVE_TTL) {
             $now = time();
             $prev = $state['creators'] ?? [];
             $cur = [];
+            $online = lv_online();
             foreach (lv_creators() as $nick => $chs) {
-                $found = null;
-                foreach ($chs as $ch) { $found = lv_check($ch); if ($found) break; }
+                $found = null; $err = false;
+                foreach ($chs as $ch) {
+                    $r = lv_check($ch);
+                    if ($r && !empty($r['err'])) { $err = true; continue; }
+                    if ($r) { $found = $r; break; }
+                }
+                if (!$found && $err && !empty($prev[$nick]['live'])) {   // výpadek kontroly ≠ konec streamu
+                    $cur[$nick] = $prev[$nick];
+                    continue;
+                }
                 if ($found) {
-                    $found['wyl'] = lv_is_wyl($found);
+                    $found['wyl'] = lv_is_wyl($found, $nick, $online);
                     $found['since'] = !empty($prev[$nick]['live']) ? ($prev[$nick]['since'] ?? $now) : $now;
                     $cur[$nick] = ['live' => true] + $found;
                 } else {

@@ -1034,9 +1034,10 @@
   function decorateCards() {
     document.querySelectorAll('.in-creator[data-rate]').forEach((card) => {
       const s = LIVE.creators[card.dataset.rate];
-      card.classList.toggle('is-live', !!(s && s.live));
+      const on = !!(s && s.live && s.wyl);   // jen když streamuje Minecraft na Wylvarionu
+      card.classList.toggle('is-live', on);
       card.querySelector('.in-live')?.remove();
-      if (s && s.live) {
+      if (on) {
         const a = document.createElement('a');
         a.className = 'in-live';
         a.href = s.url; a.target = '_blank'; a.rel = 'noopener';
@@ -1122,7 +1123,7 @@
         ${best ? `<div class="in-cotm"><span>🏆</span><div><small>Tvůrce měsíce</small><b data-hr="${esc(best.nick)}">${esc(best.nick)}</b><em>${num(best.minutes / 60)} h streamování Wylvarionu</em></div></div>` : ''}
         <div class="in-btabs"><button type="button" class="wq-chip${boardTab === 'hours' ? ' is-active' : ''}" data-btab="hours">⏱ Hodiny streamů (${esc(mName)})</button><button type="button" class="wq-chip${boardTab === 'rating' ? ' is-active' : ''}" data-btab="rating">★ Hodnocení hráčů</button></div>
         <div class="in-brows">${rows.map((r, i) => `<div class="in-brow${i === 0 ? ' top' : ''}"><span class="n">${i + 1}.</span><img src="https://mc-heads.net/avatar/${encodeURIComponent(r.nick)}/32" alt="" loading="lazy"><b>${esc(r.nick)}</b>
-          ${LIVE.creators && LIVE.creators[r.nick] && LIVE.creators[r.nick].live ? '<i class="in-bl">LIVE</i>' : ''}
+          ${LIVE.creators && LIVE.creators[r.nick] && LIVE.creators[r.nick].live && LIVE.creators[r.nick].wyl ? '<i class="in-bl">LIVE</i>' : ''}
           <em>${boardTab === 'hours' ? `${(r.min / 60).toLocaleString('cs-CZ', { maximumFractionDigits: 1 })} h` : (r.cnt ? `★ ${r.avg.toFixed(1)} <small>(${r.cnt})</small>` : '–')}</em></div>`).join('')}</div>
         <p class="cm-note">Počítají se hodiny živého vysílání Wylvarionu (Minecraft nebo „Wylvarion“ v názvu streamu). Kdo minulý měsíc streamoval nejvíc, je Tvůrce měsíce a dostane odznak na profilu.</p>
       </div></div>`;
