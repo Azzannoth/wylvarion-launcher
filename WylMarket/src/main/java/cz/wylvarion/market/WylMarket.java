@@ -109,7 +109,9 @@ public final class WylMarket extends JavaPlugin {
                 res.add(k, r);
             }
         } catch (Throwable ignored) { }
+        JsonArray buyback = buyback();
         JsonObject body = new JsonObject();
+        body.add("buyback", buyback);
         body.add("auctions", auctions);
         body.add("prices", prices);
         body.add("resources", res);
@@ -118,12 +120,16 @@ public final class WylMarket extends JavaPlugin {
                     .header("Content-Type", "application/json").header("X-Wyl-Secret", webSecret).header("User-Agent", "WylMarket/1.0")
                     .POST(HttpRequest.BodyPublishers.ofString(new Gson().toJson(body), StandardCharsets.UTF_8)).build();
             HttpResponse<String> r = http.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-            lastStatus = "OK " + auctions.size() + " aukcí, " + prices.size() + " surovin (HTTP " + r.statusCode() + ")";
+            lastStatus = "OK " + auctions.size() + " aukcí, " + buyback.size() + " výkupů, " + prices.size() + " surovin (HTTP " + r.statusCode() + ")";
             if (r.statusCode() == 200 && r.body().startsWith("{")) notifyPlayers(JsonParser.parseString(r.body()).getAsJsonObject());
         } catch (Exception e) { lastStatus = "web: " + e.getMessage(); }
     }
 
     private void describe(JsonObject o, byte[] blob) {
+        describeItem(o, toItem(blob));
+    }
+
+    private static ItemStack toItem(byte[] blob) {
         ItemStack it = null;
         try { it = ItemStack.deserializeBytes(blob); } catch (Throwable ignored) { }
         if (it == null) {
@@ -131,6 +137,10 @@ public final class WylMarket extends JavaPlugin {
                 Object x = in.readObject(); if (x instanceof ItemStack s) it = s;
             } catch (Throwable ignored) { }
         }
+        return it;
+    }
+
+    private void describeItem(JsonObject o, ItemStack it) {
         if (it == null) { o.addProperty("material", "unknown"); o.addProperty("name", "Předmět"); o.addProperty("amount", 1); return; }
         o.addProperty("material", it.getType().getKey().getKey());
         o.addProperty("amount", it.getAmount());
@@ -147,6 +157,62 @@ public final class WylMarket extends JavaPlugin {
             for (Map.Entry<Enchantment, Integer> e : map.entrySet()) en.add(e.getKey().getKey().getKey() + " " + e.getValue());
             if (!en.isEmpty()) o.add("ench", en);
         }
+    }
+
+    /** Výkupy z hráčských shopů (PlayerShops): co majitelé shopů vykupují a za kolik. */
+    private JsonArray buyback() {
+        JsonArray out = new JsonArray();
+        File dir = new File(getDataFolder().getParentFile(), "PlayerShops/shops");
+        File[] files = dir.listFiles((d, n) -> n.endsWith(".yml"));
+        if (files == null) return out;
+        for (File f : files) {
+            try {
+                YamlConfiguration y = YamlConfiguration.loadConfiguration(f);
+                if (!y.getBoolean("purchased", true)) continue;
+                String owner = y.getString("owner-name", "?");
+                var secs = y.getConfigurationSection("sections");
+                if (secs != null) for (String sk : secs.getKeys(false)) {
+                    var items = secs.getConfigurationSection(sk + ".items");
+                    if (items == null) continue;
+                    String secName = PlainTextComponentSerializer.plainText().serialize(
+                            net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacyAmpersand().deserialize(secs.getString(sk + ".display-name", sk)));
+                    for (String slot : items.getKeys(false)) {
+                        double bp = items.getDouble(slot + ".buy-price", -1);
+                        if (bp <= 0) continue;
+                        ItemStack it = items.getItemStack(slot + ".item");
+                        if (it == null) continue;
+                        JsonObject o = new JsonObject();
+                        o.addProperty("owner", owner);
+                        o.addProperty("price", Math.round(bp * 100) / 100.0);
+                        o.addProperty("qty", 1);
+                        o.addProperty("where", "shop");
+                        o.addProperty("section", secName);
+                        describeItem(o, it);
+                        o.addProperty("amount", 1);
+                        out.add(o);
+                    }
+                }
+                var chests = y.getConfigurationSection("chest-shops");
+                if (chests != null) for (String ck : chests.getKeys(false)) {
+                    if (ck.startsWith("orphan")) continue;
+                    double bp = chests.getDouble(ck + ".buy-price", -1);
+                    if (bp <= 0) continue;
+                    ItemStack it = chests.getItemStack(ck + ".item");
+                    if (it == null) continue;
+                    JsonObject o = new JsonObject();
+                    o.addProperty("owner", owner);
+                    int q = Math.max(1, chests.getInt(ck + ".quantity", 1));
+                    o.addProperty("price", Math.round(bp * 100) / 100.0);
+                    o.addProperty("qty", q);
+                    o.addProperty("where", "chest");
+                    describeItem(o, it);
+                    o.addProperty("amount", q);
+                    out.add(o);
+                }
+            } catch (Throwable e) { getLogger().fine("PlayerShops " + f.getName() + ": " + e.getMessage()); }
+            if (out.size() >= 500) break;
+        }
+        return out;
     }
 
     private void notifyPlayers(JsonObject resp) {

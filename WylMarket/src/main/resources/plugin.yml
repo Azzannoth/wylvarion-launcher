@@ -1,10 +1,10 @@
 name: WylMarket
-version: '1.0.0'
+version: '1.1.0'
 main: cz.wylvarion.market.WylMarket
 api-version: '1.21'
 author: Wylvarion
 description: Posílá aukce (/ah) a ceny burzy (/invest) z RealmCore na web, upozornění na nové nabídky
-softdepend: [RealmCore, WylWeb]
+softdepend: [RealmCore, WylWeb, PlayerShops]
 commands:
   wylmarket:
     description: WylMarket admin
