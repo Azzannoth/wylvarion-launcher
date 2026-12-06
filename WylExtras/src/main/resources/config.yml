@@ -102,13 +102,30 @@ fly:
 
 # Výměna klíčů v craftovacím stole (recept je vidět v knize receptů)
 key-crafts:
-  vote_master:
-    enabled: true
-    amount: 9                              # kolik klíčů (9 = celý stůl)
+  vote_quest:
+    amount: 5                              # kolik klíčů (kdekoli ve stole)
     input-ia: "mctieredkeysvol1:key89"     # ItemsAdder item vstupního klíče
     input-name: "VOTE KLÍČ"                # jméno, které musí klíč mít
     input-cmd: 10088
     input-display: "<white><bold>VOTE KLÍČ"
-    output-key: master                     # phoenixc giveKey <tohle>
+    output-key: quest                      # phoenixc giveKey <tohle>
+    output-cmd: 10083
+    output-display: "<#8bc34a><bold>QUEST KLÍČ"
+  quest_vip:
+    amount: 4
+    input-ia: "mctieredkeysvol1:key84"
+    input-name: "QUEST KLÍČ"
+    input-cmd: 10083
+    input-display: "<#8bc34a><bold>QUEST KLÍČ"
+    output-key: vip
+    output-cmd: 10039
+    output-display: "<#4dabf7><bold>VIP KLÍČ"
+  vip_master:
+    amount: 3
+    input-ia: "mctieredkeysvol1:key40"
+    input-name: "VIP KLÍČ"
+    input-cmd: 10039
+    input-display: "<#4dabf7><bold>VIP KLÍČ"
+    output-key: master
     output-cmd: 10052
     output-display: "<#FFD54A><bold>MASTER KLÍČ"

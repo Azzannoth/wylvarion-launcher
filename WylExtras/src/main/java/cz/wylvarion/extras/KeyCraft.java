@@ -81,11 +81,15 @@ public class KeyCraft implements Listener {
                             Component.text("v craftovacím stole.", NamedTextColor.GRAY)), true, markKey);
             NamespacedKey rk = new NamespacedKey(pl, "keycraft_" + id);
             ShapedRecipe r = new ShapedRecipe(rk, out);
-            String[] shape = switch (amount) {
-                case 9 -> new String[]{"KKK", "KKK", "KKK"};
-                case 4 -> new String[]{"KK", "KK"};
-                default -> new String[]{"K".repeat(Math.min(3, amount))};
-            };
+            // tvar pro knihu receptů (při výměně záleží jen na počtu klíčů, ne na pozici)
+            String[] shape;
+            if (amount == 4) shape = new String[]{"KK", "KK"};
+            else if (amount <= 3) shape = new String[]{"K".repeat(amount)};
+            else {
+                List<String> rows = new ArrayList<>();
+                for (int left = amount; left > 0; left -= 3) rows.add(("K".repeat(Math.min(3, left)) + "  ").substring(0, 3));
+                shape = rows.toArray(new String[0]);
+            }
             r.shape(shape);
             r.setIngredient('K', new RecipeChoice.ExactChoice(in));
             r.setGroup("wylvarion_klice");
