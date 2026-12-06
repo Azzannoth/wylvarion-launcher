@@ -11,6 +11,7 @@ const store = require('./store');
 const auth = require('./core/auth');
 const mc = require('./core/minecraft');
 const mods = require('./core/mods');
+const modcheck = require('./core/modcheck');
 const java = require('./core/java');
 const { buildCommand, launch, redact } = require('./core/launch');
 const { ping } = require('./core/status');
@@ -289,13 +290,26 @@ async function play() {
     const installed = await mc.install(d, { mcVersion: config.minecraft, fabricLoader: config.fabricLoader }, progress);
 
     progress({ stage: 'mods', text: 'Kontroluji mody…', done: 0, total: 1 });
+    let managedFiles = new Set();
     try {
-      const { files, missing } = await mods.resolve(await selectedModList(), config.minecraft);
+      const { files, missing, conflicts } = await mods.resolve(await selectedModList(), config.minecraft);
+      if (conflicts && conflicts.length) console.warn('[mods] konflikty verzí:', conflicts.join(' | '));
       await mods.sync(d.mods, files, progress);
+      managedFiles = new Set(files.map((f) => f.filename));
       if (missing.length) send('notice', { key: 'notice.modsMissing', vars: { mc: config.minecraft, list: missing.map((m) => m.name).join(', ') } });
     } catch (e) {
       // Bez internetu spustíme s mody, které už jsou stažené.
       send('notice', { key: 'notice.modsOffline' });
+    }
+    // Pojistka: mod, kterému nesedí verze závislosti, se vyřadí, aby hra vždy naběhla.
+    try {
+      const out = await modcheck.enforce(d.mods, managedFiles);
+      if (out.length) {
+        console.warn('[mods] vyřazeno:', out.map((r) => `${r.id} (${r.reason})`).join(' | '));
+        send('notice', { key: 'notice.modsDisabled', vars: { list: out.map((r) => r.id).join(', ') } });
+      }
+    } catch (e) {
+      console.warn('[mods] kontrola selhala:', e.message);
     }
 
     const shader = shaderChoice();

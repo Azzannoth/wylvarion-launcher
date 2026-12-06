@@ -431,3 +431,81 @@ test('pozadí menu: pack se zapne pod packem serveru, Dynamic FPS nenechá okno 
   assert.equal(cfg.states.invisible.frame_rate_target, 0);
   assert.equal(tuneDynamicFps(dir), false);
 });
+
+test('mody: verze připnutá v konfiguraci vyhrává, nový Iris se vrátí na kompatibilní verzi', async () => {
+  const { resolve } = require('../src/main/core/mods');
+  const ver = (id, project, number, deps = []) => ({
+    id, project_id: project, version_number: number, version_type: 'release', loaders: ['fabric'], game_versions: ['26.3'],
+    dependencies: deps, files: [{ primary: true, filename: `${project}-${number}.jar`, url: `https://cdn/${id}`, hashes: { sha1: id }, size: 1 }]
+  });
+  const S = 'AANobbMI';
+  const v = {
+    sodium092: ver('bAZQdGpg', S, '0.9.2'),
+    sodium093: ver('tFcTKXDx', S, '0.9.3'),
+    irisNew: ver('irisNew', 'YL57xq9U', '1.12.3', [{ project_id: S, version_id: 'tFcTKXDx', dependency_type: 'required' }]),
+    irisOld: ver('irisOld', 'YL57xq9U', '1.11.7', [{ project_id: S, version_id: 'bAZQdGpg', dependency_type: 'required' }]),
+    extra: ver('extraV', 'PtjYWJkn', '0.9.5', [{ project_id: S, dependency_type: 'required' }])
+  };
+  const realFetch = global.fetch;
+  global.fetch = async (url) => {
+    const u = decodeURIComponent(url);
+    let body;
+    if (u.includes('/version/bAZQdGpg')) body = v.sodium092;
+    else if (u.includes('/version/tFcTKXDx')) body = v.sodium093;
+    else if (u.includes('/version/extraV')) body = v.extra;
+    else if (u.includes('/project/iris/version') || u.includes('/project/YL57xq9U/version')) body = [v.irisNew, v.irisOld];
+    else return new Response('not found', { status: 404 });
+    return new Response(JSON.stringify(body), { status: 200 });
+  };
+  try {
+    const { files, conflicts } = await resolve(
+      [{ id: 'sodium', version: 'bAZQdGpg' }, { id: 'iris' }, { id: 'sodium-extra', version: 'extraV' }],
+      '26.3'
+    );
+    const by = Object.fromEntries(files.map((f) => [f.projectId, f.version]));
+    assert.equal(by[S], '0.9.2');
+    assert.equal(by.YL57xq9U, '1.11.7');
+    assert.equal(conflicts.length, 0);
+  } finally {
+    global.fetch = realFetch;
+  }
+});
+
+test('modcheck: verze podle pravidel Fabricu', () => {
+  const { satisfies } = require('../src/main/core/modcheck');
+  assert.equal(satisfies('0.9.3+mc26.3', '0.9.2+mc26.3'), false);
+  assert.equal(satisfies('0.9.2+mc26.3', '0.9.2+mc26.3'), true);
+  assert.equal(satisfies('0.9.3+mc26.3', '=0.9.3+mc26.3'), true);
+  assert.equal(satisfies('0.9.3+mc26.3', ['>=0.9.3-']), true);
+  assert.equal(satisfies('0.9.2+mc26.3', ['>=0.9.3-']), false);
+  assert.equal(satisfies('0.9.4-beta.3', '>=0.9.3-'), true);
+  assert.equal(satisfies('2.2.5', '<1.8.4'), false);
+  assert.equal(satisfies('1.2.7', '1.2.x'), true);
+  assert.equal(satisfies('1.3.0', '1.2.x'), false);
+  assert.equal(satisfies('1.5.0', '^1.2.0'), true);
+  assert.equal(satisfies('2.0.0', '^1.2.0'), false);
+  assert.equal(satisfies('neznama', '>=1'), true);
+  assert.equal(satisfies('1.0', '*'), true);
+});
+
+test('modcheck: vyřadí mod se špatnou verzí závislosti (i řetězově), vlastní mody jen vypne', async () => {
+  const fs = require('fs');
+  const os = require('os');
+  const AdmZip = require('adm-zip');
+  const { enforce } = require('../src/main/core/modcheck');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'modcheck-'));
+  const jar = (name, meta) => { const z = new AdmZip(); z.addFile('fabric.mod.json', Buffer.from(JSON.stringify(meta))); z.writeZip(path.join(dir, name)); };
+  jar('sodium.jar', { id: 'sodium', version: '0.9.3+mc26.3', depends: { minecraft: '26.3.x' } });
+  jar('extra.jar', { id: 'sodium-extra', version: '0.9.5+mc26.3', depends: { sodium: '0.9.2+mc26.3' } });
+  jar('addon.jar', { id: 'extra-addon', version: '1.0.0', depends: { 'sodium-extra': '*' } });
+  jar('iris.jar', { id: 'iris', version: '1.12.3', depends: { sodium: ['>=0.9.3-'] } });
+  jar('mine.jar', { id: 'mine', version: '1.0.0', depends: { sodium: '0.9.1' } });
+  try {
+    const out = await enforce(dir, new Set(['sodium.jar', 'extra.jar', 'addon.jar', 'iris.jar']));
+    assert.deepEqual(out.map((r) => r.id).sort(), ['extra-addon', 'mine', 'sodium-extra']);
+    const left = fs.readdirSync(dir).sort();
+    assert.deepEqual(left, ['iris.jar', 'mine.jar.disabled', 'sodium.jar']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

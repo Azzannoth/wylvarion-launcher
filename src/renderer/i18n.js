@@ -222,6 +222,7 @@ const I18N = {
     'toast.langChanged': 'Jazyk změněn.',
 
     'notice.modsMissing': 'Některé mody zatím nejsou pro {mc}: {list}',
+    'notice.modsDisabled': 'Tyto mody teď nejdou dohromady, tak jsme je pro dnešek vypnuli: {list}',
     'notice.modsOffline': 'Mody se nepodařilo zkontrolovat, spouštím s uloženými.',
     'notice.shader': 'Shader se nepodařilo nastavit: {err}',
     'notice.pack': 'Resource pack serveru se nepodařilo stáhnout předem, stáhne se při připojení.',
@@ -449,6 +450,7 @@ const I18N = {
     'toast.langChanged': 'Jazyk zmenený.',
 
     'notice.modsMissing': 'Niektoré mody zatiaľ nie sú pre {mc}: {list}',
+    'notice.modsDisabled': 'Tieto mody teraz nejdú dokopy, tak sme ich zatiaľ vypli: {list}',
     'notice.modsOffline': 'Mody sa nepodarilo skontrolovať, spúšťam s uloženými.',
     'notice.shader': 'Shader sa nepodarilo nastaviť: {err}',
     'notice.pack': 'Resource pack servera sa nepodarilo stiahnuť vopred, stiahne sa pri pripojení.',
@@ -676,6 +678,7 @@ const I18N = {
     'toast.langChanged': 'Language changed.',
 
     'notice.modsMissing': 'Some mods are not available for {mc} yet: {list}',
+    'notice.modsDisabled': 'These mods are not compatible right now, so we turned them off for now: {list}',
     'notice.modsOffline': 'Could not check mods, starting with the saved ones.',
     'notice.shader': 'Could not set the shader: {err}',
     'notice.pack': 'Could not pre-download the server resource pack, it will download when you join.',

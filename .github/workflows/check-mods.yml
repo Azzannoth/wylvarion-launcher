@@ -1,0 +1,22 @@
+name: Kontrola modů launcheru
+# Každý den ověří, že mody, které launcher stahuje, spolu fungují (verze závislostí ve fabric.mod.json).
+# Když ne, běh selže a GitHub pošle e-mail – opravit jde ještě dřív, než si toho všimnou hráči.
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  push:
+    branches: [main]
+    paths: ['config/launcher.json', 'src/main/core/mods.js', 'src/main/core/modcheck.js', 'scripts/check-mods.js']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node scripts/check-mods.js

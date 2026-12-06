@@ -52,27 +52,32 @@ function fileEntry(v, m) {
   };
 }
 
+/** Všechny verze projektu pro danou verzi hry a loader (nejnovější první). */
+async function allVersions(projectId, gameVersion, loaders) {
+  return getJson(`${API}/project/${encodeURIComponent(projectId)}/version?loaders=${q(loaders)}&game_versions=${q([gameVersion])}`);
+}
+
 /**
  * Sestaví seznam souborů k instalaci včetně povinných závislostí.
  * wanted: [{id, name, required, version?}] – vybrané mody; version připne konkrétní verzi.
- * Když mod v závislostech předepisuje přesnou verzi jiného modu (např. Iris → Sodium),
- * použije se ta, ne nejnovější. Jinak by se hra nespustila kvůli nekompatibilitě.
- * Vrací { files: [{projectId, versionId, name, filename, url, sha1, size}], missing: [{id, name}] }.
+ * Pravidla (aby se nikdy nesešly nekompatibilní verze):
+ *  1. Verze připnutá v konfiguraci platí vždy.
+ *  2. Když nepřipnutý mod chce přesnou verzi připnutého modu (např. nový Iris → jiný Sodium),
+ *     vezme se starší verze toho nepřipnutého modu, která s připnutou verzí sedí.
+ *  3. Když chce přesnou verzi nepřipnutého modu, použije se ta (Iris → Sodium).
+ * Vrací { files, missing: [{id, name}], conflicts: [text] }.
  */
 async function resolve(wanted, gameVersion, loader = 'fabric') {
-  const files = new Map(); // projectId -> soubor
+  const chosen = new Map(); // projectId -> {v, m}
   const missing = [];
-  const pins = new Map(); // projectId -> versionId předepsané závislostí
+  const fixed = new Set(); // projectId připnuté v konfiguraci
   const queue = wanted.map((m) => ({ id: m.id, name: m.name || m.id, version: m.version }));
   const seen = new Set();
 
-  const noteDeps = (v) => {
+  const enqueueDeps = (v) => {
     for (const dep of v.dependencies || []) {
-      if (dep.dependency_type !== 'required') continue;
-      if (dep.version_id && dep.project_id) pins.set(dep.project_id, dep.version_id);
-      if (dep.project_id && !seen.has(dep.project_id) && !files.has(dep.project_id)) {
-        queue.push({ id: dep.project_id, name: dep.project_id, dependency: true });
-      }
+      if (dep.dependency_type !== 'required' || !dep.project_id) continue;
+      if (!seen.has(dep.project_id) && !chosen.has(dep.project_id)) queue.push({ id: dep.project_id, name: dep.project_id, dependency: true });
     }
   };
 
@@ -93,26 +98,48 @@ async function resolve(wanted, gameVersion, loader = 'fabric') {
           if (!m.dependency) missing.push(m);
           return;
         }
-        if (!files.has(v.project_id)) files.set(v.project_id, fileEntry(v, m));
+        if (m.version && !m.dependency) fixed.add(v.project_id);
+        if (!chosen.has(v.project_id)) chosen.set(v.project_id, { v, m });
         seen.add(v.project_id);
-        noteDeps(v);
+        enqueueDeps(v);
       })
     );
   }
 
-  // Přesné verze, které si vyžádaly závislosti.
-  for (const [projectId, versionId] of pins) {
-    const cur = files.get(projectId);
-    if (!cur || cur.versionId === versionId) continue;
-    try {
-      const v = await versionById(versionId);
-      if (!(v.loaders || []).includes(loader) || !(v.game_versions || []).includes(gameVersion)) continue;
-      files.set(projectId, fileEntry(v, { id: cur.slug, name: cur.name }));
-    } catch {
-      /* předepsanou verzi se nepodařilo načíst, necháme nejnovější */
+  const exactDeps = (v) => (v.dependencies || []).filter((d) => d.dependency_type === 'required' && d.version_id && d.project_id);
+  const okFor = (v) => exactDeps(v).every((d) => !chosen.has(d.project_id) || !fixed.has(d.project_id) || chosen.get(d.project_id).v.id === d.version_id);
+  const conflicts = [];
+
+  // Opakujeme, dokud se něco mění (výměna verze může přinést nové požadavky).
+  for (let round = 0; round < 6; round++) {
+    let changed = false;
+    for (const [pid, cur] of [...chosen]) {
+      for (const d of exactDeps(cur.v)) {
+        const target = chosen.get(d.project_id);
+        if (!target || target.v.id === d.version_id) continue;
+        if (fixed.has(d.project_id)) {
+          // pravidlo 2: připnutá verze vyhrává, tenhle mod přejde na kompatibilní verzi
+          if (fixed.has(pid)) { conflicts.push(`${cur.m.name}: připnutá verze nesedí s připnutou verzí ${target.m.name}`); continue; }
+          let alt = null;
+          try { alt = (await allVersions(pid, gameVersion, [loader])).find((x) => x.id !== cur.v.id && okFor(x)); } catch { /* nic */ }
+          if (alt) { chosen.set(pid, { v: alt, m: cur.m }); changed = true; }
+          else conflicts.push(`${cur.m.name}: žádná verze nesedí s ${target.m.name} ${target.v.version_number}`);
+          break;
+        }
+        // pravidlo 3: předepsaná verze nepřipnutého modu
+        try {
+          const v = await versionById(d.version_id);
+          if ((v.loaders || []).includes(loader) && (v.game_versions || []).includes(gameVersion)) {
+            chosen.set(d.project_id, { v, m: target.m });
+            changed = true;
+          }
+        } catch { /* předepsanou verzi se nepodařilo načíst, necháme nejnovější */ }
+      }
     }
+    if (!changed) break;
   }
-  return { files: [...files.values()], missing };
+  const files = [...chosen.values()].map(({ v, m }) => fileEntry(v, m));
+  return { files, missing, conflicts };
 }
 
 async function readManaged(modsDir) {
