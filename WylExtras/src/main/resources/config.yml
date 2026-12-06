@@ -99,3 +99,16 @@ wheel:
 # Létání z truhel (/letani) – světy, kde nejde
 fly:
   disabled-worlds: []
+
+# Výměna klíčů v craftovacím stole (recept je vidět v knize receptů)
+key-crafts:
+  vote_master:
+    enabled: true
+    amount: 9                              # kolik klíčů (9 = celý stůl)
+    input-ia: "mctieredkeysvol1:key89"     # ItemsAdder item vstupního klíče
+    input-name: "VOTE KLÍČ"                # jméno, které musí klíč mít
+    input-cmd: 10088
+    input-display: "<white><bold>VOTE KLÍČ"
+    output-key: master                     # phoenixc giveKey <tohle>
+    output-cmd: 10052
+    output-display: "<#FFD54A><bold>MASTER KLÍČ"
