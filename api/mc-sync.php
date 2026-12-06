@@ -190,7 +190,9 @@ if ($action === 'market') {
     }
     // výkupy z hráčských shopů (PlayerShops)
     $buyback = [];
+    $hideOwners = ['.simon5665'];   // shopy, které se ve výkupu na webu neukazují (malými písmeny)
     foreach (array_slice((array)($in['buyback'] ?? []), 0, 500) as $b) {
+        if (in_array(strtolower((string)($b['owner'] ?? '')), $hideOwners, true)) continue;
         $ench = [];
         foreach (array_slice((array)($b['ench'] ?? []), 0, 12) as $e) $ench[] = $txt($e, 40);
         $buyback[] = ['owner' => $txt($b['owner'] ?? '', 20), 'price' => round((float)($b['price'] ?? 0), 2), 'qty' => max(1, (int)($b['qty'] ?? 1)),
