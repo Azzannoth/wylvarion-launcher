@@ -1735,7 +1735,7 @@
         <button type="button" data-tr="burza"><span class="ak-ic"><img src="${mc('diamond')}" alt=""></span>Burza surovin</button></div>
       <div class="wrap" data-trp="aukce"><div class="tr-bar"><input type="search" id="trQ" placeholder="Hledat předmět, enchant nebo prodejce…"><select id="trSort"><option value="new">Nejnovější</option><option value="cheap">Nejlevnější</option><option value="exp">Nejdražší</option><option value="end">Brzy končí</option></select></div>
         <div class="tr-layout"><div class="tr-list" id="trList"><p class="ak-load">Načítám…</p></div><aside class="tr-side" id="trAlerts"></aside></div></div>
-      <div class="wrap" data-trp="vykup" hidden><p class="tr-vk-info">Co hráči ve svých shopech <b>vykupují</b> – prodáš jim to přes <code>/playshop &lt;hráč&gt;</code>, u jejich truhly se cedulkou, nebo rovnou tady tlačítkem <b>Prodat</b>. Věci, které chceš prodávat přes web i offline, si dej do <code>/webtrezor</code>.</p>
+      <div class="wrap" data-trp="vykup" hidden><p class="tr-vk-info">Co hráči ve svých shopech <b>vykupují</b> – můžeš jim to prodat přes <code>/playshop &lt;hráč&gt;</code> (nebo u jejich truhly se cedulkou).</p>
         <div class="tr-bar"><input type="search" id="vkQ" placeholder="Hledat předmět nebo hráče…"><select id="vkSort"><option value="best">Nejlépe placené</option><option value="name">Podle názvu</option><option value="owner">Podle hráče</option></select></div>
         <div class="tr-list" id="vkList"><p class="ak-load">Načítám…</p></div></div>
       <div class="wrap" data-trp="burza" hidden><div class="bz-grid" id="bzGrid"></div></div>`;
@@ -1819,7 +1819,7 @@
     f.innerHTML = `<span>Kolik kusů prodat <b>${esc(b.owner)}</b> za ${money(b.price)}/ks?</span>
       <input type="number" name="n" min="1" max="2304" value="1" required>
       <button type="submit" class="mw-btn">Prodat</button><button type="button" class="mw-btn tr-x">Zrušit</button>
-      <small>Věci se vezmou nejdřív z tvého <b>webového trezoru</b> (<code>/webtrezor</code> – funguje, i když nejsi na serveru), pak z inventáře, když jsi online. Když nejsi online a v trezoru nic nemáš, prodej se provede sám, až se připojíš. Když máš míň kusů, prodá se, kolik máš.</small><p class="tr-sellmsg"></p>`;
+      <small>Musíš být připojený na serveru – věci se vezmou z tvého inventáře a peníze dostaneš hned. Když jich máš míň, prodá se, kolik máš.</small><p class="tr-sellmsg"></p>`;
     card.appendChild(f);
     f.querySelector('.tr-x').addEventListener('click', () => f.remove());
     f.addEventListener('submit', async (e) => {
@@ -1830,7 +1830,7 @@
       try {
         const r = await (await fetch(`${API}/market-sell.php`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ owner: b.owner, sk: b.sk, slot: b.slot, amount: +f.n.value, price: b.price }) })).json();
-        msg.textContent = r.ok ? (r.queued ? `⏳ Prodej ${r.amount}× se provede, až se připojíš na server.` : `✔ Prodáno ${r.amount}× za ${money(r.total)}.`) : `✘ ${r.error || 'Nepovedlo se.'}`;
+        msg.textContent = r.ok ? `✔ Prodáno ${r.amount}× za ${money(r.total)}.` : `✘ ${r.error || 'Nepovedlo se.'}`;
         msg.className = 'tr-sellmsg ' + (r.ok ? 'ok' : 'err');
       } catch (er) { msg.textContent = '✘ Nepovedlo se spojit se serverem.'; msg.className = 'tr-sellmsg err'; }
       sub.disabled = false;

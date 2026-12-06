@@ -1,8 +1,7 @@
 <?php
 /* Wylvarion — prodej do výkupu hráčského shopu přes web.
    POST {owner, sk, slot, amount, price} → hráč přihlášený Minecraft účtem prodá věci
-   z webového trezoru (/webtrezor, funguje i offline) nebo z inventáře (když je online) do výkupu shopu.
-   Když je offline a v trezoru nic nemá, prodej se provede sám po připojení. (RCON: playshop websell) */
+   ze svého inventáře (musí být online na serveru) do výkupu shopu (RCON: playshop websell). */
 require __DIR__ . '/auth-lib.php';
 require __DIR__ . '/_store.php';
 auth_start();
@@ -41,6 +40,5 @@ try {
     wyl_json(503, ['ok' => false, 'error' => 'Server teď nejde zastihnout, zkus to za chvíli.']);
 }
 if (preg_match('/OK (\d+) ([\d.]+)/', $resp, $m)) wyl_json(200, ['ok' => true, 'amount' => (int)$m[1], 'total' => (float)$m[2]]);
-if (preg_match('/QUEUED (\d+)/', $resp, $m)) wyl_json(200, ['ok' => true, 'queued' => true, 'amount' => (int)$m[1]]);
 $err = preg_replace('/^.*?ERR\s*/s', '', $resp);
 wyl_json(409, ['ok' => false, 'error' => $err !== '' && $err !== $resp ? mb_substr($err, 0, 160) : 'Nepovedlo se (je na serveru nová verze PlayerShops?).']);
