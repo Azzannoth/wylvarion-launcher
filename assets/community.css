@@ -865,3 +865,5 @@
 @media (max-width:600px){.ex-pet.sel{grid-column:span 1;}.ex-durs{grid-template-columns:repeat(2,1fr);}}
 .ex-emo{display:block;font-size:2.4rem;line-height:1;margin:0 auto 4px;}
 .ex-run .mw-btn{flex:0 0 auto;white-space:nowrap;}
+.tr-vk-info{margin:0 0 12px;color:var(--muted,#9aa3b2);font-size:.92rem}
+#vkList{display:grid;gap:8px}

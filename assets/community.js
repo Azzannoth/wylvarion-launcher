@@ -1719,7 +1719,7 @@
   const money = (n) => Number(n || 0).toLocaleString('cs-CZ', { maximumFractionDigits: 2 }) + ' $';
   const left = (t) => { const s = Math.max(0, t - Date.now() / 1000); const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60); return d ? `${d} d ${h} h` : h ? `${h} h ${m} min` : `${m} min`; };
   const ench = (e) => { const [k, l] = String(e).split(' '); const CZ = { sharpness: 'Ostrost', protection: 'Ochrana', efficiency: 'Efektivita', unbreaking: 'Nezničitelnost', mending: 'Oprava', fortune: 'Štěstí', looting: 'Kořist', silk_touch: 'Hedvábný dotek', power: 'Síla', feather_falling: 'Pírko', fire_aspect: 'Žár' }; return `${CZ[k] || k.replace(/_/g, ' ')} ${l || ''}`; };
-  let D = null, q = '', sort = 'new', tab = 'aukce';
+  let D = null, q = '', sort = 'new', tab = 'aukce', vq = '', vsort = 'best';
 
   function setup() {
     const main = document.querySelector('main');
@@ -1729,16 +1729,22 @@
     const sec = document.createElement('section');
     sec.className = 'panel'; sec.dataset.panel = 'trh'; sec.id = 'panel-trh'; sec.hidden = true;
     sec.innerHTML = `<div class="wrap section-head"><div class="eyebrow">Ekonomika</div><h2>Trh a burza</h2>
-        <p>Co se právě prodává v aukci <code>/ah</code> a jak se hýbou ceny surovin na burze <code>/invest</code>. Data se obnovují každé 2 minuty.</p></div>
+        <p>Co se právě prodává v aukci <code>/ah</code>, co hráči vykupují ve svých shopech a jak se hýbou ceny surovin na burze <code>/invest</code>. Data se obnovují každé 2 minuty.</p></div>
       <div class="wrap ak-tabs"><button type="button" data-tr="aukce" class="is-on"><span class="ak-ic"><img src="${mc('gold_ingot')}" alt=""></span>Aukce</button>
+        <button type="button" data-tr="vykup"><span class="ak-ic"><img src="${mc('chest')}" alt=""></span>Výkup</button>
         <button type="button" data-tr="burza"><span class="ak-ic"><img src="${mc('diamond')}" alt=""></span>Burza surovin</button></div>
       <div class="wrap" data-trp="aukce"><div class="tr-bar"><input type="search" id="trQ" placeholder="Hledat předmět, enchant nebo prodejce…"><select id="trSort"><option value="new">Nejnovější</option><option value="cheap">Nejlevnější</option><option value="exp">Nejdražší</option><option value="end">Brzy končí</option></select></div>
         <div class="tr-layout"><div class="tr-list" id="trList"><p class="ak-load">Načítám…</p></div><aside class="tr-side" id="trAlerts"></aside></div></div>
+      <div class="wrap" data-trp="vykup" hidden><p class="tr-vk-info">Co hráči ve svých shopech <b>vykupují</b> – můžeš jim to prodat přes <code>/playshop &lt;hráč&gt;</code> (nebo u jejich truhly se cedulkou).</p>
+        <div class="tr-bar"><input type="search" id="vkQ" placeholder="Hledat předmět nebo hráče…"><select id="vkSort"><option value="best">Nejlépe placené</option><option value="name">Podle názvu</option><option value="owner">Podle hráče</option></select></div>
+        <div class="tr-list" id="vkList"><p class="ak-load">Načítám…</p></div></div>
       <div class="wrap" data-trp="burza" hidden><div class="bz-grid" id="bzGrid"></div></div>`;
     main.appendChild(sec);
     sec.querySelectorAll('[data-tr]').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tr)));
     sec.querySelector('#trQ').addEventListener('input', (e) => { q = e.target.value; renderList(); });
     sec.querySelector('#trSort').addEventListener('change', (e) => { sort = e.target.value; renderList(); });
+    sec.querySelector('#vkQ').addEventListener('input', (e) => { vq = e.target.value; renderBuyback(); });
+    sec.querySelector('#vkSort').addEventListener('change', (e) => { vsort = e.target.value; renderBuyback(); });
     const menu = document.querySelector('#navLinks .nav-group .nav-menu');
     if (menu && !menu.querySelector('[data-tab-link="trh"]')) {
       const b = document.createElement('button');
@@ -1774,6 +1780,21 @@
         <div class="tr-info"><b>${esc(a.name)}</b>${(a.ench || []).length ? `<small class="tr-ench">${a.ench.slice(0, 4).map((e) => esc(ench(e))).join(' · ')}${a.ench.length > 4 ? ' …' : ''}</small>` : ''}
         <small>prodává <img src="https://mc-heads.net/avatar/${encodeURIComponent(a.seller)}/16" alt="" loading="lazy"> ${esc(a.seller)} · končí za ${left(a.expires)}</small></div>
         <div class="tr-price">${money(a.price)}${a.amount > 1 ? `<small>${money(Math.round(a.price / a.amount))}/ks</small>` : ''}</div></div>`).join('');
+  }
+  function renderBuyback() {
+    const box = document.getElementById('vkList');
+    if (!box || !D) return;
+    const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const nq = norm(vq);
+    const all = D.buyback || [];
+    let l = all.filter((b) => !nq || norm(`${b.name} ${b.material.replace(/_/g, ' ')} ${b.owner} ${b.section} ${(b.ench || []).map(ench).join(' ')}`).includes(nq));
+    const per = (b) => b.price / (b.qty || 1);
+    l.sort(vsort === 'name' ? (a, b) => a.name.localeCompare(b.name, 'cs') : vsort === 'owner' ? (a, b) => a.owner.localeCompare(b.owner, 'cs') || per(b) - per(a) : (a, b) => per(b) - per(a));
+    if (!l.length) { box.innerHTML = `<p class="ak-load">${all.length ? 'Nic takového teď nikdo nevykupuje.' : 'Zatím nikdo nic nevykupuje. Výkup si nastavíš ve svém shopu přes <code>/playshop</code>.'}</p>`; return; }
+    box.innerHTML = l.map((b) => `<div class="tr-card${b.custom ? ' is-custom' : ''}"><span class="mw-sq">${icon(b)}${b.qty > 1 ? `<i>${b.qty}</i>` : ''}</span>
+        <div class="tr-info"><b>${esc(b.name)}</b>${(b.ench || []).length ? `<small class="tr-ench">${b.ench.slice(0, 4).map((e) => esc(ench(e))).join(' · ')}${b.ench.length > 4 ? ' …' : ''}</small>` : ''}
+        <small>vykupuje <img src="https://mc-heads.net/avatar/${encodeURIComponent(b.owner)}/16" alt="" loading="lazy"> ${esc(b.owner)} · ${b.where === 'chest' ? 'truhla se cedulkou' : `<code>/playshop ${esc(b.owner)}</code>${b.section ? ` · ${esc(b.section)}` : ''}`}</small></div>
+        <div class="tr-price">${money(b.price)}${b.qty > 1 ? `<small>za ${b.qty} ks · ${money(Math.round(per(b) * 100) / 100)}/ks</small>` : '<small>za kus</small>'}</div></div>`).join('');
   }
   function renderAlerts() {
     const box = document.getElementById('trAlerts');
@@ -1837,7 +1858,7 @@
   }
   async function load() {
     try { D = await (await fetch(`${API}/market.php`, { credentials: 'same-origin' })).json(); } catch (e) { return; }
-    renderList(); renderAlerts(); renderBurza();
+    renderList(); renderBuyback(); renderAlerts(); renderBurza();
   }
   function start() {
     if (!setup()) { setTimeout(start, 600); return; }

@@ -188,13 +188,22 @@ if ($action === 'market') {
             'created' => (int)($a['created'] ?? 0), 'expires' => (int)($a['expires'] ?? 0), 'material' => preg_replace('/[^a-z0-9_]/', '', (string)($a['material'] ?? '')),
             'amount' => (int)($a['amount'] ?? 1), 'name' => $txt($a['name'] ?? '', 60), 'custom' => !empty($a['custom']), 'ench' => $ench];
     }
+    // výkupy z hráčských shopů (PlayerShops)
+    $buyback = [];
+    foreach (array_slice((array)($in['buyback'] ?? []), 0, 500) as $b) {
+        $ench = [];
+        foreach (array_slice((array)($b['ench'] ?? []), 0, 12) as $e) $ench[] = $txt($e, 40);
+        $buyback[] = ['owner' => $txt($b['owner'] ?? '', 20), 'price' => round((float)($b['price'] ?? 0), 2), 'qty' => max(1, (int)($b['qty'] ?? 1)),
+            'where' => ($b['where'] ?? '') === 'chest' ? 'chest' : 'shop', 'section' => $txt($b['section'] ?? '', 30),
+            'material' => preg_replace('/[^a-z0-9_]/', '', (string)($b['material'] ?? '')), 'name' => $txt($b['name'] ?? '', 60), 'custom' => !empty($b['custom']), 'ench' => $ench];
+    }
     $prices = [];
     foreach (array_slice((array)($in['prices'] ?? []), 0, 50) as $p) $prices[preg_replace('/[^a-z0-9_]/', '', (string)($p['id'] ?? ''))] = ['price' => (float)($p['price'] ?? 0), 'updated' => (int)($p['updated'] ?? 0)];
     $res = [];
     foreach ((array)($in['resources'] ?? []) as $k => $r) $res[preg_replace('/[^a-z0-9_]/', '', (string)$k)] = ['name' => $txt($r['name'] ?? $k, 40), 'material' => preg_replace('/[^a-z0-9_]/', '', (string)($r['material'] ?? '')), 'min' => (float)($r['min'] ?? 0), 'max' => (float)($r['max'] ?? 0)];
     $prev = store_load('market');
     $prevIds = array_flip(array_map(fn($a) => $a['id'], $prev['auctions'] ?? []));
-    store_save('market', ['auctions' => $auctions, 'prices' => $prices, 'resources' => $res, 'at' => time()]);
+    store_save('market', ['auctions' => $auctions, 'buyback' => $buyback, 'prices' => $prices, 'resources' => $res, 'at' => time()]);
     // historie cen burzy (bod při změně nebo nejméně jednou za hodinu)
     store_update('markethist', function (&$h) use ($prices) {
         foreach ($prices as $id => $p) {

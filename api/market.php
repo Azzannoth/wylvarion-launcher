@@ -32,7 +32,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $m = store_load('market');
 $hist = store_load('markethist');
-$out = ['ok' => true, 'at' => $m['at'] ?? 0, 'auctions' => $m['auctions'] ?? [], 'prices' => $m['prices'] ?? [], 'resources' => $m['resources'] ?? [],
+$out = ['ok' => true, 'at' => $m['at'] ?? 0, 'auctions' => $m['auctions'] ?? [], 'buyback' => $m['buyback'] ?? [], 'prices' => $m['prices'] ?? [], 'resources' => $m['resources'] ?? [],
     'history' => array_map(fn($l) => array_slice($l, -400), $hist), 'nick' => $nick ?: null];
 if ($nick !== '') {
     $out['alerts'] = store_load('marketalerts')[$nick] ?? [];
