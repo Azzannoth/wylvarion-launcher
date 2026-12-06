@@ -1909,7 +1909,7 @@
     <ul>
       <li>Přihlas se na webu svým <strong>Minecraft účtem</strong> a klikni na zlatý blok <strong>TOČ</strong>.</li>
       <li>Výhra přijde <strong>rovnou do hry</strong>. Když nejsi online, dostaneš ji po připojení.</li>
-      <li>Vyhrát můžeš peníze, XP, gemy (až 50), Vote, Mystic, Master i <strong>Vánoční klíč</strong>. Šance vidíš přímo u kola.</li>
+      <li>Vyhrát můžeš peníze, XP, gemy (až 50), Vote, Mystic i <strong>Master klíč</strong>. Šance vidíš přímo u kola.</li>
     </ul>`);
 
   add('prokleta-noc', 'redstone', 'Prokletý měsíc', 'Jednou týdně v pátek večer krvavá noc – silnější mobové, dvojnásobný loot a úkoly noci.', ['Hraní'], `
