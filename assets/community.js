@@ -1731,7 +1731,7 @@
     sec.innerHTML = `<div class="wrap section-head"><div class="eyebrow">Ekonomika</div><h2>Trh a burza</h2>
         <p>Co se právě prodává v aukci <code>/ah</code>, co hráči vykupují ve svých shopech a jak se hýbou ceny surovin na burze <code>/invest</code>. Data se obnovují každé 2 minuty.</p></div>
       <div class="wrap ak-tabs"><button type="button" data-tr="aukce" class="is-on"><span class="ak-ic"><img src="${mc('gold_ingot')}" alt=""></span>Aukce</button>
-        <button type="button" data-tr="vykup"><span class="ak-ic"><img src="${mc('chest')}" alt=""></span>Výkup</button>
+        <button type="button" data-tr="vykup"><span class="ak-ic"><img src="${VAN}item/hopper.png" alt=""></span>Výkup</button>
         <button type="button" data-tr="burza"><span class="ak-ic"><img src="${mc('diamond')}" alt=""></span>Burza surovin</button></div>
       <div class="wrap" data-trp="aukce"><div class="tr-bar"><input type="search" id="trQ" placeholder="Hledat předmět, enchant nebo prodejce…"><select id="trSort"><option value="new">Nejnovější</option><option value="cheap">Nejlevnější</option><option value="exp">Nejdražší</option><option value="end">Brzy končí</option></select></div>
         <div class="tr-layout"><div class="tr-list" id="trList"><p class="ak-load">Načítám…</p></div><aside class="tr-side" id="trAlerts"></aside></div></div>
@@ -1764,9 +1764,21 @@
     document.querySelectorAll('#panel-trh [data-trp]').forEach((p) => { p.hidden = p.dataset.trp !== t; });
   }
 
+  // vanilla textury, které web nemá v sobě (item → blok → písmeno)
+  const VAN = 'https://assets.mcasset.cloud/1.21.4/assets/minecraft/textures/';
+  window.wylIconFallback = (img) => {
+    const step = +(img.dataset.step || 0);
+    const mat = img.dataset.mat || '';
+    const next = [mc(mat), VAN + 'item/' + mat + '.png', VAN + 'block/' + mat + '.png'].filter(Boolean)[step];
+    img.dataset.step = step + 1;
+    if (next && step < 3) img.src = next;
+    else { const s = document.createElement('span'); s.className = 'tr-letter'; s.textContent = (img.alt || '?').charAt(0); img.replaceWith(s); }
+  };
   function icon(a) {
-    const src = mc(a.material) || mc(a.material.replace(/_block$/, '')) || '';
-    return src ? `<img src="${src}" alt="">` : `<span class="tr-letter">${esc((a.name || '?').charAt(0))}</span>`;
+    const mat = String(a.material || '');
+    const first = a.cmd ? `${API}/itemicon.php?m=${encodeURIComponent(mat)}&c=${a.cmd}` : (mc(mat) || mc(mat.replace(/_block$/, '')) || VAN + 'item/' + mat + '.png');
+    const step = a.cmd ? 0 : (mc(mat) || mc(mat.replace(/_block$/, '')) ? 1 : 2);
+    return `<img src="${first}" alt="${esc(a.name || '?')}" data-mat="${esc(mat)}" data-step="${step}" onerror="wylIconFallback(this)" class="tr-ic${a.cmd ? ' is-ia' : ''}">`;
   }
   function renderList() {
     const box = document.getElementById('trList');

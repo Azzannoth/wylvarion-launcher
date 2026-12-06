@@ -186,7 +186,7 @@ if ($action === 'market') {
         foreach (array_slice((array)($a['ench'] ?? []), 0, 12) as $e) $ench[] = $txt($e, 40);
         $auctions[] = ['id' => (int)($a['id'] ?? 0), 'seller' => $txt($a['seller'] ?? '', 20), 'price' => (int)($a['price'] ?? 0),
             'created' => (int)($a['created'] ?? 0), 'expires' => (int)($a['expires'] ?? 0), 'material' => preg_replace('/[^a-z0-9_]/', '', (string)($a['material'] ?? '')),
-            'amount' => (int)($a['amount'] ?? 1), 'name' => $txt($a['name'] ?? '', 60), 'custom' => !empty($a['custom']), 'ench' => $ench];
+            'amount' => (int)($a['amount'] ?? 1), 'name' => $txt($a['name'] ?? '', 60), 'custom' => !empty($a['custom']), 'cmd' => max(0, (int)($a['cmd'] ?? 0)), 'ench' => $ench];
     }
     // výkupy z hráčských shopů (PlayerShops)
     $buyback = [];
@@ -197,7 +197,7 @@ if ($action === 'market') {
         foreach (array_slice((array)($b['ench'] ?? []), 0, 12) as $e) $ench[] = $txt($e, 40);
         $buyback[] = ['owner' => $txt($b['owner'] ?? '', 20), 'price' => round((float)($b['price'] ?? 0), 2), 'qty' => max(1, (int)($b['qty'] ?? 1)),
             'where' => ($b['where'] ?? '') === 'chest' ? 'chest' : 'shop', 'section' => $txt($b['section'] ?? '', 30),
-            'material' => preg_replace('/[^a-z0-9_]/', '', (string)($b['material'] ?? '')), 'name' => $txt($b['name'] ?? '', 60), 'custom' => !empty($b['custom']), 'ench' => $ench];
+            'material' => preg_replace('/[^a-z0-9_]/', '', (string)($b['material'] ?? '')), 'name' => $txt($b['name'] ?? '', 60), 'custom' => !empty($b['custom']), 'cmd' => max(0, (int)($b['cmd'] ?? 0)), 'ench' => $ench];
     }
     $prices = [];
     foreach (array_slice((array)($in['prices'] ?? []), 0, 50) as $p) $prices[preg_replace('/[^a-z0-9_]/', '', (string)($p['id'] ?? ''))] = ['price' => (float)($p['price'] ?? 0), 'updated' => (int)($p['updated'] ?? 0)];

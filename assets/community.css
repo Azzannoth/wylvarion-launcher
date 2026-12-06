@@ -867,3 +867,5 @@
 .ex-run .mw-btn{flex:0 0 auto;white-space:nowrap;}
 .tr-vk-info{margin:0 0 12px;color:var(--muted,#9aa3b2);font-size:.92rem}
 #vkList{display:grid;gap:8px}
+
+.mw-sq img.tr-ic{image-rendering:pixelated;object-fit:contain}
