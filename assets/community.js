@@ -1959,14 +1959,14 @@
       <tr><td>${st(3)}</td><td>Mystic, Fresh, VIP</td></tr>
       <tr><td>${st(2)}</td><td>Epic</td></tr>
       <tr><td>${st(1)}</td><td>Vote, Kill, Daily, PlayTime, AFK, Quest</td></tr></tbody></table>
-    <p>🪶 Ve všech bednách je i <a href="#wiki/letani">létání</a> (VIP a VIP+ 3 h, ostatní 1 h).</p>
+    <p>🪶 Ve všech bednách je i <a href="#wiki/letani">létání</a> (sezónní, VIP a VIP+ 2 h, ostatní 1 h).</p>
     <h3>Master bedna</h3>
     <p>Na spawnu mezi Vote a Quest bednou. Master klíče získáš za <a href="#wiki/hlasovaci-questy">hlasovací questy</a>, z passu a z expedic. Uvnitř: peníze, gemy, klíče se skiny, ledové bloky, froglighty, 13 druhů spawnerů, Elytra, Beacon, netherit, Drakonin vejce a <strong>Master PvP set</strong> (silný proti hráčům).</p>
     <h3>🎄 Vánoční bedna (limitka)</h3>
     <p>Jen do Vánoc. Klíč koupíš v <a href="#shop">obchodě</a> nebo vytočíš v kole štěstí. Uvnitř je <strong>Vánoční set</strong> (nejsilnější PvE set), Santa, Elfí a Perníčkový set, 2× Master klíč, až 100 000 $, 150 gemů, Elytra, Beacon, spawnery a Drakonin vejce.</p>`);
 
   add('letani', 'feather', 'Létání z beden', 'Čas létání z beden – ubývá jen ve chvíli, kdy opravdu letíš.', ['Hraní', 'Návod'], `
-    <p>V <strong>každé bedně</strong> teď můžeš vyhrát <strong>létání</strong>. Z VIP a VIP+ bedny je to <strong>3 hodiny</strong>, ze všech ostatních <strong>1 hodina</strong>. Nejmenší šanci mají Epic, Mystic a Fresh bedna.</p>
+    <p>V <strong>každé bedně</strong> teď můžeš vyhrát <strong>létání</strong>. Ze sezónních beden (Inferno, Glacial, Fallen, Titan) a z VIP a VIP+ bedny jsou to <strong>2 hodiny</strong>, ze všech ostatních <strong>1 hodina</strong>. Nejmenší šanci mají Epic, Mystic a Fresh bedna.</p>
     <ul><li>Létání zapneš a vypneš příkazem <code>/letani</code>, zbývající čas uvidíš přes <code>/letani info</code>.</li>
     <li>Čas <strong>ubývá jen ve vzduchu</strong> – když stojíš na zemi nebo letíš s elytrou, nic se neodečítá.</li>
     <li>Časy se sčítají, takže si můžeš nasbírat víc hodin dopředu.</li>
