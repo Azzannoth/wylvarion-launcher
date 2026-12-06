@@ -151,6 +151,12 @@ public final class WylMarket extends JavaPlugin {
         if (m != null) {
             boolean custom = m.hasDisplayName() || m.hasCustomModelData() || m.hasItemModel();
             o.addProperty("custom", custom);
+            try {   // skin z ItemsAdderu – web podle toho najde texturu v resource packu
+                if (m.hasCustomModelDataComponent()) {
+                    var f = m.getCustomModelDataComponent().getFloats();
+                    if (!f.isEmpty()) o.addProperty("cmd", Math.round(f.get(0)));
+                }
+            } catch (Throwable ignored) { }
             JsonArray en = new JsonArray();
             Map<Enchantment, Integer> map = new LinkedHashMap<>(m.getEnchants());
             if (m instanceof org.bukkit.inventory.meta.EnchantmentStorageMeta es) map.putAll(es.getStoredEnchants());
