@@ -17,6 +17,7 @@ const WHEEL = [
     ['id' => 'gems15',    'label' => '15 gemů',        'w' => 5,  'c' => '#a855f7'],
     ['id' => 'master',    'label' => 'Master klíč',    'w' => 2,  'c' => '#ffd54a'],
     ['id' => 'gems50',    'label' => '50 gemů',        'w' => 1,  'c' => '#ff4d5e'],
+    ['id' => 'quest',     'label' => 'Quest klíč',     'w' => 5,  'c' => '#8bc34a'],
 ];
 
 function wheel_today(): string { return (new DateTime('now', new DateTimeZone('Europe/Prague')))->format('Y-m-d'); }
