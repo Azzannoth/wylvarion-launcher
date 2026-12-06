@@ -193,6 +193,8 @@ public final class WylMarket extends JavaPlugin {
                         o.addProperty("qty", 1);
                         o.addProperty("where", "shop");
                         o.addProperty("section", secName);
+                        o.addProperty("sk", java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(sk.getBytes(StandardCharsets.UTF_8)));
+                        try { o.addProperty("slot", Integer.parseInt(slot)); } catch (NumberFormatException ignored) { }
                         describeItem(o, it);
                         o.addProperty("amount", 1);
                         out.add(o);
