@@ -869,3 +869,9 @@
 #vkList{display:grid;gap:8px}
 
 .mw-sq img.tr-ic{image-rendering:pixelated;object-fit:contain}
+.tr-sell{margin-top:6px;padding:4px 12px;font-size:.8rem}
+.tr-card{flex-wrap:wrap}
+.tr-sellbox{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:10px;margin-top:6px;border-top:1px solid rgba(255,255,255,.08)}
+.tr-sellbox input{width:90px;padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.15);background:rgba(0,0,0,.25);color:inherit}
+.tr-sellbox small{flex-basis:100%;opacity:.7}
+.tr-sellmsg{flex-basis:100%;margin:0;font-weight:600}.tr-sellmsg.ok{color:#36f397}.tr-sellmsg.err{color:#ff6b6b}

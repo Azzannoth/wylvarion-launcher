@@ -197,6 +197,7 @@ if ($action === 'market') {
         foreach (array_slice((array)($b['ench'] ?? []), 0, 12) as $e) $ench[] = $txt($e, 40);
         $buyback[] = ['owner' => $txt($b['owner'] ?? '', 20), 'price' => round((float)($b['price'] ?? 0), 2), 'qty' => max(1, (int)($b['qty'] ?? 1)),
             'where' => ($b['where'] ?? '') === 'chest' ? 'chest' : 'shop', 'section' => $txt($b['section'] ?? '', 30),
+            'sk' => preg_replace('/[^A-Za-z0-9_-]/', '', (string)($b['sk'] ?? '')), 'slot' => isset($b['slot']) ? (int)$b['slot'] : -1,
             'material' => preg_replace('/[^a-z0-9_]/', '', (string)($b['material'] ?? '')), 'name' => $txt($b['name'] ?? '', 60), 'custom' => !empty($b['custom']), 'cmd' => max(0, (int)($b['cmd'] ?? 0)), 'ench' => $ench];
     }
     $prices = [];

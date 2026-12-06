@@ -1806,7 +1806,35 @@
     box.innerHTML = l.map((b) => `<div class="tr-card${b.custom ? ' is-custom' : ''}"><span class="mw-sq">${icon(b)}${b.qty > 1 ? `<i>${b.qty}</i>` : ''}</span>
         <div class="tr-info"><b>${esc(b.name)}</b>${(b.ench || []).length ? `<small class="tr-ench">${b.ench.slice(0, 4).map((e) => esc(ench(e))).join(' · ')}${b.ench.length > 4 ? ' …' : ''}</small>` : ''}
         <small>vykupuje <img src="https://mc-heads.net/avatar/${encodeURIComponent(b.owner)}/16" alt="" loading="lazy"> ${esc(b.owner)} · ${b.where === 'chest' ? 'truhla se cedulkou' : `<code>/playshop ${esc(b.owner)}</code>${b.section ? ` · ${esc(b.section)}` : ''}`}</small></div>
-        <div class="tr-price">${money(b.price)}${b.qty > 1 ? `<small>za ${b.qty} ks · ${money(Math.round(per(b) * 100) / 100)}/ks</small>` : '<small>za kus</small>'}</div></div>`).join('');
+        <div class="tr-price">${money(b.price)}${b.qty > 1 ? `<small>za ${b.qty} ks · ${money(Math.round(per(b) * 100) / 100)}/ks</small>` : '<small>za kus</small>'}
+        ${b.where === 'shop' && b.sk && b.slot >= 0 && (!D.nick || D.nick.toLowerCase() !== String(b.owner).toLowerCase()) ? `<button type="button" class="mw-btn tr-sell" data-sell="${l.indexOf(b)}">Prodat</button>` : ''}</div></div>`).join('');
+    box.querySelectorAll('[data-sell]').forEach((btn) => btn.addEventListener('click', () => sellDialog(l[+btn.dataset.sell], btn)));
+  }
+  async function sellDialog(b, btn) {
+    if (!D.nick) { if (window.openMcLogin) window.openMcLogin(); else alert('Přihlas se svým Minecraft účtem.'); return; }
+    const card = btn.closest('.tr-card');
+    card.querySelector('.tr-sellbox')?.remove();
+    const f = document.createElement('form');
+    f.className = 'tr-sellbox';
+    f.innerHTML = `<span>Kolik kusů prodat <b>${esc(b.owner)}</b> za ${money(b.price)}/ks?</span>
+      <input type="number" name="n" min="1" max="2304" value="1" required>
+      <button type="submit" class="mw-btn">Prodat</button><button type="button" class="mw-btn tr-x">Zrušit</button>
+      <small>Musíš být připojený na serveru – věci se vezmou z tvého inventáře a peníze dostaneš hned. Když jich máš míň, prodá se, kolik máš.</small><p class="tr-sellmsg"></p>`;
+    card.appendChild(f);
+    f.querySelector('.tr-x').addEventListener('click', () => f.remove());
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = f.querySelector('.tr-sellmsg');
+      const sub = f.querySelector('[type=submit]');
+      sub.disabled = true; msg.textContent = 'Prodávám…';
+      try {
+        const r = await (await fetch(`${API}/market-sell.php`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ owner: b.owner, sk: b.sk, slot: b.slot, amount: +f.n.value, price: b.price }) })).json();
+        msg.textContent = r.ok ? `✔ Prodáno ${r.amount}× za ${money(r.total)}.` : `✘ ${r.error || 'Nepovedlo se.'}`;
+        msg.className = 'tr-sellmsg ' + (r.ok ? 'ok' : 'err');
+      } catch (er) { msg.textContent = '✘ Nepovedlo se spojit se serverem.'; msg.className = 'tr-sellmsg err'; }
+      sub.disabled = false;
+    });
   }
   function renderAlerts() {
     const box = document.getElementById('trAlerts');
