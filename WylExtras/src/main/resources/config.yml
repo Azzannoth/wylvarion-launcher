@@ -95,3 +95,7 @@ wheel:
   gems15: ['gems give %player% 15']
   gems50: ['gems give %player% 50']
   master: ['phoenixc giveKey master %player% 1']
+
+# Létání z truhel (/letani) – světy, kde nejde
+fly:
+  disabled-worlds: []

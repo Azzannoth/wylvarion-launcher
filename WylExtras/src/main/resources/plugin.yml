@@ -1,5 +1,5 @@
 name: WylExtras
-version: 1.1.0
+version: 1.2.0
 main: cz.wylvarion.extras.WylExtras
 api-version: '1.21'
 author: Wylvarion
@@ -18,6 +18,10 @@ commands:
     description: Prokletý měsíc
     usage: /mesic [start|stop]
     aliases: [prokletymesic, krvavymesic]
+  letani:
+    description: Zapne/vypne létání z truhel (čas ubývá jen ve vzduchu)
+    usage: /letani [info]
+    aliases: [letanicas, flytime]
   wx:
     description: WylExtras admin
     usage: /wx <reload|deliver|spawner|setspawner|status>

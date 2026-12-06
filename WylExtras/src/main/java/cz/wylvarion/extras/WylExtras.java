@@ -40,6 +40,7 @@ public final class WylExtras extends JavaPlugin implements Listener {
     private volatile boolean webDirty = true;
     private Spawners spawners;
     private SetFix setFix;
+    private AirFly airFly;
 
     @Override
     public void onEnable() {
@@ -60,6 +61,9 @@ public final class WylExtras extends JavaPlugin implements Listener {
         Bukkit.getScheduler().runTaskLater(this, spawners::boostLoaded, 40L);
         setFix = new SetFix(this);
         setFix.start();
+        airFly = new AirFly(this);
+        Bukkit.getPluginManager().registerEvents(airFly, this);
+        airFly.start();
         treasure.start();
         boss.start();
         moon.start();
@@ -72,6 +76,7 @@ public final class WylExtras extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
+        if (airFly != null) airFly.save();
         if (boss != null) boss.shutdown();
         if (moon != null) moon.shutdown();
         if (treasure != null) treasure.shutdown();
@@ -198,6 +203,7 @@ public final class WylExtras extends JavaPlugin implements Listener {
             case "poklad": return treasure.command(s, a, admin);
             case "bossi": return boss.command(s, a, admin);
             case "mesic": return moon.command(s, a, admin);
+            case "letani": return airFly.command(s, a);
             case "wx": {
                 if (!admin) { s.sendMessage(msg("<red>Na tohle nemáš oprávnění.")); return true; }
                 if (a.length >= 3 && a[0].equalsIgnoreCase("run")) {
@@ -214,6 +220,14 @@ public final class WylExtras extends JavaPlugin implements Listener {
                         saveData();
                         s.sendMessage("OK run queued " + a[1]);
                     }
+                    return true;
+                }
+                if (a.length >= 3 && a[0].equalsIgnoreCase("fly")) {
+                    // /wx fly <hráč> <minuty> – čas létání (ubývá jen ve vzduchu)
+                    long min;
+                    try { min = Long.parseLong(a[2]); } catch (NumberFormatException ex) { s.sendMessage("Špatný počet minut"); return true; }
+                    airFly.give(a[1], min * 60L);
+                    s.sendMessage("OK fly " + a[1] + " " + min + " min");
                     return true;
                 }
                 if (a.length >= 3 && a[0].equalsIgnoreCase("deliver")) {
@@ -270,7 +284,8 @@ public final class WylExtras extends JavaPlugin implements Listener {
             case "poklad": return List.of("start", "stop", "tp");
             case "bossi": return List.of("spawn", "stop");
             case "mesic": return List.of("start", "stop");
-            case "wx": return List.of("reload", "deliver", "run", "spawner", "setspawner", "crateitem", "status");
+            case "letani": return List.of("info");
+            case "wx": return List.of("reload", "fly", "deliver", "run", "spawner", "setspawner", "crateitem", "status");
         }
         return Collections.emptyList();
     }
