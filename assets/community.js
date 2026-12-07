@@ -930,7 +930,7 @@
     try {
       const d = await (await fetch(`${API}/events.php`)).json();
       const parse = (v) => { const m = String(v || '').match(/^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)/); return m ? pragueDate(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) : new Date(NaN); };
-      const list = (d.upcoming || []).map((x) => ({ ...x, at: parse(x.event_date) }))
+      const list = (d.upcoming || []).map((x) => ({ ...x, at: parse(x.event_date), end: x.end_date ? parse(x.end_date) : null }))
         .filter((x) => !isNaN(x.at) && (x.end_date ? parse(x.end_date) : x.at) > new Date())
         .sort((a, b) => a.at - b.at);
       ev = list[0] || null;
@@ -938,7 +938,7 @@
     const evBox = document.getElementById('hsEvent');
     if (ev) {
       evBox.querySelector('.hs-title').textContent = ev.title;
-      evBox.querySelector('.hs-when').textContent = when(ev.at);
+      evBox.querySelector('.hs-when').textContent = ev.end && ev.end.toDateString() !== ev.at.toDateString() ? `${when(ev.at)} → ${when(ev.end)}` : when(ev.at);
       evBox.style.cursor = 'pointer';
       evBox.addEventListener('click', () => { if (typeof showPanel === 'function') showPanel('eventy'); });
     } else {
@@ -948,7 +948,11 @@
     const k = nextKoth();
     if (k) document.getElementById('hsKothWhen').textContent = when(k);
     const tick = () => {
-      if (ev) evBox.querySelector('.hs-left').textContent = left(ev.at - new Date());
+      if (ev) {
+        const now = new Date();
+        if (ev.at <= now && ev.end && ev.end > now) { evBox.querySelector('small').textContent = 'Právě probíhá'; evBox.querySelector('.hs-left').textContent = 'končí za ' + left(ev.end - now); }
+        else evBox.querySelector('.hs-left').textContent = left(ev.at - now);
+      }
       if (k) document.getElementById('hsKoth').textContent = left(k - new Date());
     };
     tick();
@@ -2204,5 +2208,85 @@
     setInterval(tick, 1000);
     window.addEventListener('wyl:mclogin', load);
   }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+
+
+/* =================== EVENTY: vícedenní eventy (od – do) =================== */
+(() => {
+  const pad = (n) => String(n).padStart(2, '0');
+  const dt = (v) => new Date(String(v || '').replace(' ', 'T'));
+  const fmt = (d) => `${d.getDate()}. ${d.getMonth() + 1}. ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const dur = (a, b) => { const h = Math.round((b - a) / 3600000); if (h < 24) return `${h} h`; const d = Math.round(h / 24); return d === 7 ? 'týden' : d === 14 ? '2 týdny' : d === 1 ? '1 den' : d < 5 ? `${d} dny` : `${d} dní`; };
+
+  // karta eventu: u vícedenních ukázat rozsah dnů a datum konce
+  if (typeof window.eventCardHTML === 'function' && !window.eventCardHTML.__multi) {
+    const orig = window.eventCardHTML;
+    const wrapped = function (e) {
+      let h = orig.apply(this, arguments);
+      try {
+        if (!e || !e.end_date) return h;
+        const a = dt(e.event_date), b = dt(e.end_date);
+        if (isNaN(a) || isNaN(b) || a.toDateString() === b.toDateString()) return h;
+        const days = a.getMonth() === b.getMonth() ? `${a.getDate()}.–${b.getDate()}.` : `${a.getDate()}. ${a.getMonth() + 1}.–${b.getDate()}. ${b.getMonth() + 1}.`;
+        h = h.replace(/<div class="event-day">[^<]*<\/div>/, `<div class="event-day" style="font-size:.55em;line-height:1.15;white-space:nowrap">${days}</div>`)
+             .replace(/<div class="event-time">[^<]*<\/div>/, `<div class="event-time">${pad(a.getHours())}:${pad(a.getMinutes())} → ${fmt(b)}</div>`)
+             .replace(/(<span class="event-status[^>]*>[^<]*<\/span>)/, `$1 <span class="event-status" style="opacity:.85">⏳ ${dur(a, b)}</span>`);
+      } catch (err) { /* nech původní */ }
+      return h;
+    };
+    wrapped.__multi = true;
+    window.eventCardHTML = wrapped;
+    try { if (typeof renderEvents === 'function' && typeof eventsData !== 'undefined' && eventsData) renderEvents(); } catch (e) { /* nic */ }
+  }
+
+  // formulář správy eventů: rychlé délky + kontrola, že konec je po začátku
+  const local = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  function enhance() {
+    const end = document.getElementById('eaEnd'), start = document.getElementById('eaStart');
+    if (!end || !start || end.dataset.multi) return;
+    end.dataset.multi = '1';
+    const lab = end.closest('label');
+    if (lab && lab.firstChild && lab.firstChild.nodeType === 3) lab.firstChild.textContent = 'Konec – může být i jiný den (nepovinné)';
+    const row = document.createElement('div');
+    row.className = 'ea-dur';
+    row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 8px;font-size:13px';
+    row.innerHTML = '<span style="opacity:.75">Délka eventu:</span>' + [['1 h', 1], ['3 h', 3], ['1 den', 24], ['3 dny', 72], ['týden', 168], ['2 týdny', 336]]
+      .map(([t, h]) => `<button type="button" data-h="${h}" style="padding:4px 10px;border-radius:8px;border:1px solid rgba(192,132,252,.4);background:rgba(168,85,247,.12);color:#fff;cursor:pointer;font:inherit">${t}</button>`).join('')
+      + '<em class="ea-dur-info" style="opacity:.75;font-style:normal"></em>';
+    (end.closest('.event-admin-row') || lab || end).insertAdjacentElement('afterend', row);
+    const info = row.querySelector('.ea-dur-info');
+    const show = () => {
+      const a = new Date(start.value), b = new Date(end.value);
+      if (!end.value || isNaN(a) || isNaN(b)) { info.textContent = ''; return; }
+      info.textContent = b > a ? `→ trvá ${dur(a, b)}, končí ${fmt(b)}` : '⚠ konec musí být po začátku';
+      info.style.color = b > a ? '' : '#ff6b81';
+    };
+    row.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('button[data-h]');
+      if (!btn) return;
+      const a = new Date(start.value);
+      if (!start.value || isNaN(a)) { info.textContent = 'Nejdřív vyplň začátek.'; info.style.color = '#ff6b81'; start.focus(); return; }
+      end.value = local(new Date(a.getTime() + (+btn.dataset.h) * 3600000));
+      show();
+    });
+    start.addEventListener('change', show); end.addEventListener('change', show); end.addEventListener('input', show);
+    show();
+  }
+  document.addEventListener('submit', (ev) => {
+    if (!ev.target || ev.target.id !== 'eventAdminForm') return;
+    const s = document.getElementById('eaStart'), e = document.getElementById('eaEnd');
+    if (s && e && e.value && new Date(e.value) <= new Date(s.value)) {
+      ev.preventDefault(); ev.stopImmediatePropagation();
+      const info = document.querySelector('.ea-dur-info');
+      if (info) { info.textContent = '⚠ konec musí být po začátku'; info.style.color = '#ff6b81'; }
+      e.focus();
+    }
+  }, true);
+  const start = () => {
+    enhance();
+    const box = document.getElementById('eventAdminBox');
+    if (box) new MutationObserver(enhance).observe(box, { childList: true, subtree: true });
+  };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
