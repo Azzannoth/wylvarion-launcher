@@ -42,6 +42,7 @@ public final class WylExtras extends JavaPlugin implements Listener {
     private SetFix setFix;
     private AirFly airFly;
     private KeyCraft keyCraft;
+    private WebRemind webRemind;
 
     @Override
     public void onEnable() {
@@ -62,6 +63,8 @@ public final class WylExtras extends JavaPlugin implements Listener {
         Bukkit.getScheduler().runTaskLater(this, spawners::boostLoaded, 40L);
         setFix = new SetFix(this);
         setFix.start();
+        webRemind = new WebRemind(this);
+        webRemind.start();
         keyCraft = new KeyCraft(this);
         Bukkit.getPluginManager().registerEvents(keyCraft, this);
         keyCraft.load();
@@ -82,6 +85,7 @@ public final class WylExtras extends JavaPlugin implements Listener {
     public void onDisable() {
         if (airFly != null) airFly.save();
         if (keyCraft != null) keyCraft.unload();
+        if (webRemind != null) webRemind.stop();
         if (boss != null) boss.shutdown();
         if (moon != null) moon.shutdown();
         if (treasure != null) treasure.shutdown();
@@ -271,7 +275,7 @@ public final class WylExtras extends JavaPlugin implements Listener {
                     return true;
                 }
                 if (a.length >= 1 && a[0].equalsIgnoreCase("reload")) {
-                    reloadConfig(); loadWeb(); boss.reload(); webDirty = true; spawners.boostLoaded(); setFix.load(); keyCraft.load();
+                    reloadConfig(); loadWeb(); boss.reload(); webDirty = true; spawners.boostLoaded(); setFix.load(); keyCraft.load(); webRemind.start();
                     s.sendMessage(msg("<green>WylExtras config načten."));
                     return true;
                 }

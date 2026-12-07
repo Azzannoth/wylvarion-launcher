@@ -129,3 +129,10 @@ key-crafts:
     output-key: master
     output-cmd: 10052
     output-display: "<#FFD54A><bold>MASTER KLÍČ"
+
+# Připomínka kola štěstí na webu (kdo dnes netočil, tomu to v chatu občas připomene)
+web-remind:
+  wheel:
+    enabled: true
+    minutes: 30
+    url: "https://wylvarion.cz/#akce"
