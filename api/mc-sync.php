@@ -11,6 +11,16 @@ $in = json_decode((string)file_get_contents('php://input'), true) ?: [];
 
 store_update('mcstate', function (&$d) { $d['seen'] = time(); });
 
+// kdo dnes už točil kolo štěstí na webu (pro připomínku ve hře)
+if ($action === 'wheelspun') {
+    $today = (new DateTime('now', new DateTimeZone('Europe/Prague')))->format('Y-m-d');
+    $w = store_load('wheel');
+    $list = [];
+    foreach (($w['spins'] ?? []) as $k => $day) if ($day === $today) $list[] = (string)$k;
+    header('Content-Type: application/json; charset=utf-8');
+    exit(json_encode(['day' => $today, 'spun' => $list]));
+}
+
 if ($action === 'pubkey') {
     $key = (string)($in['key'] ?? '');
     if (strpos($key, 'BEGIN PUBLIC KEY') === false) { http_response_code(400); exit('bad key'); }
