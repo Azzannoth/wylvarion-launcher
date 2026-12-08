@@ -76,6 +76,7 @@ public final class WylExtras extends JavaPlugin implements Listener {
         keyCraft.load();
         airFly = new AirFly(this);
         Bukkit.getPluginManager().registerEvents(airFly, this);
+        Bukkit.getPluginManager().registerEvents(new KeepXp(), this);
         airFly.start();
         treasure.start();
         boss.start();

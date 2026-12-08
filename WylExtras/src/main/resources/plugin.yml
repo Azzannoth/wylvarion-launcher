@@ -1,5 +1,5 @@
 name: WylExtras
-version: 1.4.6
+version: 1.4.7
 main: cz.wylvarion.extras.WylExtras
 api-version: '1.21'
 author: Wylvarion
@@ -26,6 +26,9 @@ commands:
     description: WylExtras admin
     usage: /wx <reload|deliver|spawner|setspawner|status>
 permissions:
+  wylextras.keepxp:
+    description: Po smrti se neztrácí XP (VIP Celestial a výš)
+    default: false
   wylextras.flycheck:
     description: /letani check <hráč> – kontrola, odkud má hráč létání
     default: op
