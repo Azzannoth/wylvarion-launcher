@@ -2033,7 +2033,7 @@
     <h3>Master bedna</h3>
     <p>Na spawnu mezi Vote a Quest bednou. Master klíče získáš za <a href="#wiki/hlasovaci-questy">hlasovací questy</a>, z passu a z expedic. Uvnitř: peníze, gemy, klíče se skiny, ledové bloky, froglighty, 13 druhů spawnerů, Elytra, Beacon, netherit, Drakonin vejce a <strong>Master PvP set</strong> (silný proti hráčům).</p>
     <h3>🎄 Vánoční bedna (limitka)</h3>
-    <p>Jen do Vánoc. Klíč koupíš v <a href="#shop">obchodě</a> nebo vytočíš v kole štěstí. Uvnitř je <strong>Vánoční set</strong> (nejsilnější PvE set), Santa, Elfí a Perníčkový set, 2× Master klíč, až 100 000 $, 150 gemů, Elytra, Beacon, spawnery a Drakonin vejce.</p>`);
+    <p>Jen do Vánoc. Klíč koupíš v <a href="#shop">obchodě</a>. Uvnitř jsou vánoční zbraně, brnění a nástroje se skiny a staty a k tomu <strong>vzácné odměny</strong>: Drakonin vejce i žezlo, 2× Master klíč, 50 000 $, 100 gemů, Elytra, Beacon a létání.</p>`);
 
   add('letani', 'feather', 'Létání z beden', 'Čas létání z beden – ubývá jen ve chvíli, kdy opravdu letíš.', ['Hraní', 'Návod'], `
     <p>V <strong>každé bedně</strong> teď můžeš vyhrát <strong>létání</strong>. Ze sezónních beden (Inferno, Glacial, Fallen, Titan) a z VIP a VIP+ bedny jsou to <strong>2 hodiny</strong>, ze všech ostatních <strong>1 hodina</strong>. Nejmenší šanci mají Epic, Mystic a Fresh bedna.</p>
