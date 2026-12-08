@@ -295,6 +295,12 @@ public final class WylExtras extends JavaPlugin implements Listener {
                     s.sendMessage(msg(Spawners.setBlock(b, t) ? "<green>Spawner nastaven na " + Spawners.czName(t) + "." : "<red>Nedíváš se na spawner."));
                     return true;
                 }
+                if (a.length >= 1 && a[0].equalsIgnoreCase("cmdaudit")) {
+                    List<String> gs = a.length >= 2 ? Arrays.asList(Arrays.copyOfRange(a, 1, a.length))
+                            : List.of("default", "eventer", "builder", "hlbuilder", "helper", "hlhelper", "mod", "hlmod", "admin", "hladmin", "technik");
+                    new CmdAudit(this).run(s, gs);
+                    return true;
+                }
                 if (a.length >= 1 && a[0].equalsIgnoreCase("compat")) {
                     compat.runAsync(s, a.length >= 2 ? a[1] : null);
                     return true;
