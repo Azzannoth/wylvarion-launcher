@@ -148,3 +148,10 @@ discord-events:
   events-url: 'https://wylvarion.cz/api/events.php'
   image-base: 'https://wylvarion.cz/assets/events/'
   site: 'https://wylvarion.cz/#eventy'
+
+# Připravenost pluginů na novou verzi MC – /wx compat [verze]
+# ✔ má verzi pro cíl (Modrinth) · 🟡 jen Paper API, nejspíš poběží · ✘ NMS/ProtocolLib/packetevents – čekat
+compat:
+  enabled: true
+  target: '26.4'
+  check-hours: 6     # automatický přehled do konzole

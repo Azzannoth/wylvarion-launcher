@@ -44,6 +44,7 @@ public final class WylExtras extends JavaPlugin implements Listener {
     private KeyCraft keyCraft;
     private WebRemind webRemind;
     private DiscordEvents discordEvents;
+    private Compat compat;
 
     @Override
     public void onEnable() {
@@ -68,6 +69,8 @@ public final class WylExtras extends JavaPlugin implements Listener {
         webRemind.start();
         discordEvents = new DiscordEvents(this);
         discordEvents.start();
+        compat = new Compat(this);
+        compat.start();
         keyCraft = new KeyCraft(this);
         Bukkit.getPluginManager().registerEvents(keyCraft, this);
         keyCraft.load();
@@ -90,6 +93,7 @@ public final class WylExtras extends JavaPlugin implements Listener {
         if (keyCraft != null) keyCraft.unload();
         if (webRemind != null) webRemind.stop();
         if (discordEvents != null) discordEvents.stop();
+        if (compat != null) compat.stop();
         if (boss != null) boss.shutdown();
         if (moon != null) moon.shutdown();
         if (treasure != null) treasure.shutdown();
@@ -291,13 +295,17 @@ public final class WylExtras extends JavaPlugin implements Listener {
                     s.sendMessage(msg(Spawners.setBlock(b, t) ? "<green>Spawner nastaven na " + Spawners.czName(t) + "." : "<red>Nedíváš se na spawner."));
                     return true;
                 }
+                if (a.length >= 1 && a[0].equalsIgnoreCase("compat")) {
+                    compat.runAsync(s, a.length >= 2 ? a[1] : null);
+                    return true;
+                }
                 if (a.length >= 1 && a[0].equalsIgnoreCase("discordevents")) {
                     discordEvents.syncNow();
                     s.sendMessage(msg("<green>Synchronizuji eventy z webu do Discordu…"));
                     return true;
                 }
                 if (a.length >= 1 && a[0].equalsIgnoreCase("reload")) {
-                    reloadConfig(); loadWeb(); boss.reload(); webDirty = true; spawners.boostLoaded(); setFix.load(); keyCraft.load(); webRemind.start(); discordEvents.start();
+                    reloadConfig(); loadWeb(); boss.reload(); webDirty = true; spawners.boostLoaded(); setFix.load(); keyCraft.load(); webRemind.start(); discordEvents.start(); compat.start();
                     s.sendMessage(msg("<green>WylExtras config načten."));
                     return true;
                 }
