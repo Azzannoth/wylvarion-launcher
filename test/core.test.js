@@ -509,3 +509,26 @@ test('modcheck: vyřadí mod se špatnou verzí závislosti (i řetězově), vla
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('modcheck: vnořené moduly (Fabric API) mají vlastní verzi, ne verzi celého Fabric API', () => {
+  const fs = require('fs');
+  const os = require('os');
+  const AdmZip = require('adm-zip');
+  const { check } = require('../src/main/core/modcheck');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'modcheck-nested-'));
+  try {
+    const inner = new AdmZip();
+    inner.addFile('fabric.mod.json', Buffer.from(JSON.stringify({ id: 'fabric-rendering-fluids-v1', version: '3.1.4+abc' })));
+    const api = new AdmZip();
+    api.addFile('fabric.mod.json', Buffer.from(JSON.stringify({ id: 'fabric-api', version: '0.169.0+26.3', jars: [{ file: 'META-INF/jars/fluids.jar' }] })));
+    api.addFile('META-INF/jars/fluids.jar', inner.toBuffer());
+    api.writeZip(path.join(dir, 'fabric-api.jar'));
+    const s = new AdmZip();
+    s.addFile('fabric.mod.json', Buffer.from(JSON.stringify({ id: 'sodium', version: '0.9.3', depends: { 'fabric-rendering-fluids-v1': '>=2.0.0' } })));
+    s.writeZip(path.join(dir, 'sodium.jar'));
+    const { remove } = check([path.join(dir, 'fabric-api.jar'), path.join(dir, 'sodium.jar')]);
+    assert.deepEqual(remove, []);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

@@ -96,6 +96,8 @@ function readMeta(file) {
     if (!e) return null;
     const j = JSON.parse(zip.readAsText(e).replace(/^﻿/, ''));
     const provides = new Set([j.id, ...(Array.isArray(j.provides) ? j.provides : [])]);
+    const versionOf = {}; // id -> verze (vnořené moduly mají VLASTNÍ verzi, ne verzi hlavního modu)
+    for (const id of provides) versionOf[id] = String(j.version || '');
     // vnořené jary (např. moduly Fabric API) taky něco poskytují
     for (const n of j.jars || []) {
       try {
@@ -106,9 +108,11 @@ function readMeta(file) {
         if (!ie) continue;
         const ij = JSON.parse(iz.readAsText(ie).replace(/^﻿/, ''));
         provides.add(ij.id);
+        versionOf[ij.id] = String(ij.version || '');
+        for (const pid of Array.isArray(ij.provides) ? ij.provides : []) { provides.add(pid); if (!(pid in versionOf)) versionOf[pid] = String(ij.version || ''); }
       } catch { /* vnořený jar bez metadat */ }
     }
-    return { id: j.id, version: String(j.version || ''), depends: j.depends || {}, breaks: j.breaks || {}, provides: [...provides] };
+    return { id: j.id, version: String(j.version || ''), depends: j.depends || {}, breaks: j.breaks || {}, provides: [...provides], versionOf };
   } catch {
     return null;
   }
@@ -126,7 +130,7 @@ function check(jarPaths) {
     changed = false;
     const live = mods.filter((m) => !removed.has(m.file));
     const versions = new Map(); // id -> verze
-    for (const m of live) for (const id of m.meta.provides) if (!versions.has(id)) versions.set(id, m.meta.version);
+    for (const m of live) for (const id of m.meta.provides) if (!versions.has(id)) versions.set(id, (m.meta.versionOf && m.meta.versionOf[id]) || m.meta.version);
     const goneIds = new Set();
     for (const m of mods) if (removed.has(m.file)) for (const id of m.meta.provides) if (!versions.has(id)) goneIds.add(id);
     for (const m of live) {
