@@ -1,0 +1,25 @@
+name: WylUtils
+version: 1.0.0
+main: cz.wylvarion.utils.WylUtils
+api-version: '1.21'
+author: Wylvarion
+description: Náhrada EasyCommandBlockeru, MiniMOTD a InvisibleItemFrames (vlastní, bez cizích knihoven).
+softdepend: [Residence, LuckPerms]
+commands:
+  wylutils:
+    description: WylUtils admin
+    usage: /wylutils <reload|tabtest <hráč>>
+    permission: wylutils.admin
+  itf:
+    description: Neviditelné rámečky – zneviditelní / zviditelní rámeček, na který koukáš
+    usage: /itf [toggle|glow|mode]
+    aliases: [invisibleitemframes, iif]
+permissions:
+  wylutils.admin:
+    default: op
+  wylutils.frames.use:
+    description: /itf a otevírání truhel za neviditelným rámečkem
+    default: true
+  wylutils.frames.bypass:
+    description: Rámečky i v cizích residencích a na spawnu
+    default: op
