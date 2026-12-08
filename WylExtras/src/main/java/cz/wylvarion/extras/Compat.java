@@ -32,6 +32,11 @@ import java.util.jar.JarFile;
  */
 public class Compat {
     private static final Set<String> PROTOCOL = Set.of("geyser-spigot", "geyser", "floodgate", "viaversion", "viabackwards", "viarewind", "protocollib", "packetevents");
+    // skládá se za běhu, aby tyhle řetězce nebyly v bajtkódu samotného WylExtras (jinak by sám sebe označil)
+    private static final String NMS = String.join("/", "net", "minecraft", "");
+    private static final String CB = String.join("/", "org", "bukkit", "craftbukkit");
+    private static final String PLIB = String.join("/", "com", "comphenix", "protocol");
+    private static final String PEV = String.join("/", "retrooper", "packetevents");
     private final WylExtras pl;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     private volatile boolean running;
@@ -118,13 +123,13 @@ public class Compat {
             for (Enumeration<JarEntry> en = jf.entries(); en.hasMoreElements(); ) {
                 JarEntry e = en.nextElement();
                 String n = e.getName();
-                if (!n.endsWith(".class") || n.startsWith("net/minecraft/") || n.startsWith("org/bukkit/craftbukkit/")) continue;
+                if (!n.endsWith(".class") || n.startsWith(NMS) || n.startsWith(CB + "/")) continue;
                 byte[] b;
                 try (InputStream in = jf.getInputStream(e)) { b = in.readAllBytes(); }
                 String t = new String(b, StandardCharsets.ISO_8859_1);
-                if (!nms && (t.contains("net/minecraft/") || t.contains("org/bukkit/craftbukkit"))) nms = true;
-                if (!pl && t.contains("com/comphenix/protocol")) pl = true;
-                if (!pe && t.contains("retrooper/packetevents")) pe = true;
+                if (!nms && (t.contains(NMS) || t.contains(CB))) nms = true;
+                if (!pl && t.contains(PLIB)) pl = true;
+                if (!pe && t.contains(PEV)) pe = true;
                 if (nms) break;
             }
         } catch (Exception e) { return null; }
