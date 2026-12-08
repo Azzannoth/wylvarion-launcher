@@ -1686,9 +1686,13 @@
     box.innerHTML = `<div class="pass-shop-l"><span class="pass-shop-ic"><img src="${mc('nether_star')}" alt=""></span>
         <div><small>Nové · Zimní sezóna</small><h3>Wylvarion Pass <b>★ PREMIUM</b></h3>
         <p>Odemkne zlatou řadu odměn ve <code>/pass</code> na celou sezónu – i zpětně za úrovně, které už máš.</p>
-        <ul><li>15 Master klíčů, 27 Glacial a 18 Mystic klíčů</li><li>4 spawnery, Elytra, 2 Beacony, netherit</li><li>590 gemů a klíč u každé úrovně</li><li>Glacial VIP celkem 51 dní + aura Ledová Vánice</li><li>Odznak ❄ za nickem navždy (úroveň 50)</li></ul></div></div>
+        <ul><li>21 Master klíčů, 21 Glacial a 18 Mystic klíčů</li><li>4 spawnery, Elytra, 2 Beacony, netherit</li><li>590 gemů a klíč u každé úrovně</li><li>Glacial VIP celkem 51 dní + aura Ledová Vánice</li><li>Odznak ❄ za nickem navždy (úroveň 50)</li></ul></div></div>
       <div class="pass-shop-r"><div class="pass-shop-price">${price()}</div><button class="btn btn-primary" data-pkg-id="pass_premium">Koupit Premium</button><small>Zapne se automaticky po zaplacení</small></div>`;
     panel.insertBefore(box, head);
+    // karta je mimo mounty obchodu z app.js → nákup se musí napojit zvlášť (stejně jako u VIP)
+    box.querySelector('[data-pkg-id="pass_premium"]')?.addEventListener('click', (e) => {
+      if (typeof buyItem === 'function') buyItem('pass_premium', e.currentTarget);
+    });
     return true;
   }
   function start() {
@@ -1964,7 +1968,7 @@
     <h3>Odměny</h3>
     <ul>
       <li><strong>FREE</strong> (pro všechny) – peníze a u každé úrovně předmět nebo klíč: diamanty, jablka, shulker, netherit, spawnery, Master klíče…</li>
-      <li><strong>★ PREMIUM</strong> – navíc gemy a klíč u každé úrovně, 15 Master klíčů, 4 spawnery, Elytra, Beacony, Glacial VIP (51 dní), aura Ledová Vánice a <strong>odznak ❄ za nickem navždy</strong> na úrovni 50.</li>
+      <li><strong>★ PREMIUM</strong> – navíc gemy a klíč u každé úrovně, 21 Master klíčů, 4 spawnery, Elytra, Beacony, Glacial VIP (51 dní), aura Ledová Vánice a <strong>odznak ❄ za nickem navždy</strong> na úrovni 50.</li>
     </ul>
     <p>Premium koupíš v <a href="#shop">obchodě</a> – odměny dostaneš i zpětně za úrovně, které už máš.</p>
     <h3>Ovládání menu</h3>
