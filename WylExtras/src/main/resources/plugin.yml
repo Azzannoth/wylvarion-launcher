@@ -1,5 +1,5 @@
 name: WylExtras
-version: 1.4.3
+version: 1.4.4
 main: cz.wylvarion.extras.WylExtras
 api-version: '1.21'
 author: Wylvarion
@@ -20,11 +20,14 @@ commands:
     aliases: [prokletymesic, krvavymesic]
   letani:
     description: Zapne/vypne létání z truhel (čas ubývá jen ve vzduchu)
-    usage: /letani [info]
+    usage: /letani [info|check <hráč>]
     aliases: [letanicas, flytime]
   wx:
     description: WylExtras admin
     usage: /wx <reload|deliver|spawner|setspawner|status>
 permissions:
+  wylextras.flycheck:
+    description: /letani check <hráč> – kontrola, odkud má hráč létání
+    default: op
   wylextras.admin:
     default: op

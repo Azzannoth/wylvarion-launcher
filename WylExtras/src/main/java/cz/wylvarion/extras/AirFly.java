@@ -120,6 +120,7 @@ public class AirFly implements Listener {
     }
 
     public boolean command(CommandSender s, String[] a) {
+        if (a.length > 0 && (a[0].equalsIgnoreCase("check") || a[0].equalsIgnoreCase("kontrola"))) return check(s, a);
         if (!(s instanceof Player p)) { s.sendMessage("Jen ve hře."); return true; }
         UUID u = p.getUniqueId();
         long l = left(u);
@@ -138,6 +139,37 @@ public class AirFly implements Listener {
         setOn(u, true);
         apply(p);
         p.sendMessage(pl.msg("<#7ee8ff>🪶 Létání zapnuto! <white>Zbývá " + fmt(l) + "</white>. <gray>Dvakrát zmáčkni mezerník. Čas ubývá jen ve vzduchu."));
+        return true;
+    }
+
+    /** /letani check <hráč> – pro A-Team: odkud má hráč létání (truhla / rank / creative / nic → podezřelé). */
+    private boolean check(CommandSender s, String[] a) {
+        if (!s.hasPermission("wylextras.flycheck") && !s.hasPermission("wylextras.admin")) { s.sendMessage(pl.msg("<red>Na tohle nemáš oprávnění.")); return true; }
+        if (a.length < 2) { s.sendMessage(pl.msg("<gray>Použití: <white>/letani check <hráč>")); return true; }
+        Player t = Bukkit.getPlayerExact(a[1]);
+        if (t == null) {
+            @SuppressWarnings("deprecation") OfflinePlayer o = Bukkit.getOfflinePlayer(a[1]);
+            long l = left(o.getUniqueId());
+            s.sendMessage(pl.msg("<gray>" + a[1] + " není online. Čas létání z truhel: <white>" + (l > 0 ? fmt(l) : "žádný") + "</white>."));
+            return true;
+        }
+        UUID u = t.getUniqueId();
+        long l = left(u);
+        boolean flying = t.isFlying(), allow = t.getAllowFlight(), glide = t.isGliding();
+        GameMode gm = t.getGameMode();
+        String source;
+        if (gm == GameMode.CREATIVE || gm == GameMode.SPECTATOR) source = "<green>herní režim " + gm.name().toLowerCase(Locale.ROOT) + "</green>";
+        else if (t.hasPermission("realmcore.fly")) source = "<green>/fly z ranku nebo práv</green> <dark_gray>(realmcore.fly)</dark_gray>";
+        else if (managed.contains(u) && on(u) && l > 0) source = "<green>létání z truhel</green> <gray>(zbývá " + fmt(l) + ")</gray>";
+        else if (allow) source = "<yellow>server mu let povolil, ale ne přes truhly ani rank</yellow> <gray>– nejspíš /tempfly nebo jiný plugin</gray>";
+        else source = "<red>nic – server mu létání nepovolil</red>";
+        s.sendMessage(pl.msg("<#7ee8ff>🪶 Kontrola létání: <white>" + t.getName()));
+        s.sendMessage(pl.msg("<gray>Teď: " + (glide ? "<white>letí s elytrou</white>" : flying ? "<white>létá</white>" : "<white>nelétá</white>")
+                + " <dark_gray>|</dark_gray> povoleno: " + (allow ? "<green>ano" : "<red>ne") + "<gray> <dark_gray>|</dark_gray> režim: <white>" + gm.name().toLowerCase(Locale.ROOT)));
+        s.sendMessage(pl.msg("<gray>Odkud: " + source));
+        s.sendMessage(pl.msg("<gray>Čas z truhel: <white>" + (l > 0 ? fmt(l) : "žádný") + "</white>" + (on(u) ? " <green>(zapnuto)" : " <dark_gray>(vypnuto)")));
+        if (!allow && !glide && gm != GameMode.CREATIVE && gm != GameMode.SPECTATOR)
+            s.sendMessage(pl.msg("<gold>➜ Pokud ho vidíš létat, server mu let nepovolil = <red>podezření na cheat</red>. Zkontroluj <white>/grim alerts</white> a nahraj důkaz."));
         return true;
     }
 
