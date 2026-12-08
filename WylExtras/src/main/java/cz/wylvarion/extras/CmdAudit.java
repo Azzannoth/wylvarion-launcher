@@ -55,7 +55,13 @@ public class CmdAudit {
             Object g = getGroup.invoke(lp, group);
             if (g == null) return null;
             Object pd = getPermData.invoke(getCached.invoke(g), qo);
-            return (Boolean) asBoolean.invoke(check.invoke(pd, perm));
+            Object tri = check.invoke(pd, perm);
+            if (!"UNDEFINED".equals(String.valueOf(tri))) return (Boolean) asBoolean.invoke(tri);
+            // nenastaveno v LuckPerms → platí výchozí hodnota oprávnění z pluginu (default: true / not op)
+            org.bukkit.permissions.Permission bp = Bukkit.getPluginManager().getPermission(perm);
+            if (bp == null) return false;
+            var d = bp.getDefault();
+            return d == org.bukkit.permissions.PermissionDefault.TRUE || d == org.bukkit.permissions.PermissionDefault.NOT_OP;
         } catch (Exception e) { return null; }
     }
 
