@@ -136,3 +136,15 @@ web-remind:
     enabled: true
     minutes: 30
     url: "https://wylvarion.cz/#akce"
+
+# Eventy z webu → Discord „Události“ (token bota se bere z DiscordSRV, nikam se nekopíruje)
+discord-events:
+  enabled: true
+  guild-id: '1350792656380497950'
+  sync-minutes: 5
+  location: 'play.wylvarion.cz'
+  default-hours: 2          # když event nemá konec
+  announce-channel-id: ''   # kanál, kam se pošle odkaz na nový event (prázdné = nic)
+  events-url: 'https://wylvarion.cz/api/events.php'
+  image-base: 'https://wylvarion.cz/assets/events/'
+  site: 'https://wylvarion.cz/#eventy'

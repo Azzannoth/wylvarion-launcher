@@ -43,6 +43,7 @@ public final class WylExtras extends JavaPlugin implements Listener {
     private AirFly airFly;
     private KeyCraft keyCraft;
     private WebRemind webRemind;
+    private DiscordEvents discordEvents;
 
     @Override
     public void onEnable() {
@@ -65,6 +66,8 @@ public final class WylExtras extends JavaPlugin implements Listener {
         setFix.start();
         webRemind = new WebRemind(this);
         webRemind.start();
+        discordEvents = new DiscordEvents(this);
+        discordEvents.start();
         keyCraft = new KeyCraft(this);
         Bukkit.getPluginManager().registerEvents(keyCraft, this);
         keyCraft.load();
@@ -86,6 +89,7 @@ public final class WylExtras extends JavaPlugin implements Listener {
         if (airFly != null) airFly.save();
         if (keyCraft != null) keyCraft.unload();
         if (webRemind != null) webRemind.stop();
+        if (discordEvents != null) discordEvents.stop();
         if (boss != null) boss.shutdown();
         if (moon != null) moon.shutdown();
         if (treasure != null) treasure.shutdown();
@@ -117,7 +121,20 @@ public final class WylExtras extends JavaPlugin implements Listener {
     public void runRewards(List<String> cmds, String player) {
         if (cmds == null) return;
         for (String c : cmds) {
-            String cmd = c.replace("%player%", player);
+            // "chance:<procenta>:<příkaz>[|<zpráva pro celý server>]" – příkaz jen s danou šancí
+            String announce = null;
+            if (c.startsWith("chance:")) {
+                int sep = c.indexOf(':', 7);
+                if (sep < 0) continue;
+                double pct;
+                try { pct = Double.parseDouble(c.substring(7, sep).trim().replace(',', '.')); } catch (NumberFormatException e) { continue; }
+                if (java.util.concurrent.ThreadLocalRandom.current().nextDouble(100.0) >= pct) continue;
+                c = c.substring(sep + 1);
+                int bar = c.indexOf('|');
+                if (bar >= 0) { announce = c.substring(bar + 1); c = c.substring(0, bar); }
+            }
+            String cmd = c.trim().replace("%player%", player);
+            if (announce != null && !announce.isBlank()) broadcast(announce.replace("%player%", player));
             try { Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd); }
             catch (Exception e) { getLogger().warning("Příkaz odměny selhal: " + cmd + " – " + e.getMessage()); }
         }
@@ -274,8 +291,13 @@ public final class WylExtras extends JavaPlugin implements Listener {
                     s.sendMessage(msg(Spawners.setBlock(b, t) ? "<green>Spawner nastaven na " + Spawners.czName(t) + "." : "<red>Nedíváš se na spawner."));
                     return true;
                 }
+                if (a.length >= 1 && a[0].equalsIgnoreCase("discordevents")) {
+                    discordEvents.syncNow();
+                    s.sendMessage(msg("<green>Synchronizuji eventy z webu do Discordu…"));
+                    return true;
+                }
                 if (a.length >= 1 && a[0].equalsIgnoreCase("reload")) {
-                    reloadConfig(); loadWeb(); boss.reload(); webDirty = true; spawners.boostLoaded(); setFix.load(); keyCraft.load(); webRemind.start();
+                    reloadConfig(); loadWeb(); boss.reload(); webDirty = true; spawners.boostLoaded(); setFix.load(); keyCraft.load(); webRemind.start(); discordEvents.start();
                     s.sendMessage(msg("<green>WylExtras config načten."));
                     return true;
                 }
