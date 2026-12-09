@@ -1,0 +1,33 @@
+# WylElytra – elytra závody
+# Když hráč nemá nasazenou elytru, dostane na závod půjčenou (po závodě se mu vrátí původní hrudník).
+provide-elytra: true
+# Kolik závodních raket dostane (0 = žádné). Po závodě se odeberou.
+rockets: 16
+countdown-seconds: 3
+# Maximální délka závodu
+max-seconds: 300
+# Tolerance průletu – o kolik bloků může hráč proletět „vedle“ okraje kruhu
+ring-margin: 0.6
+# Kolik kruhů dopředu se ještě pozná průlet (když hráč nějaký vynechá)
+skip-lookahead: 3
+# Jak dlouho (ticky) smí hráč stát na zemi, než závod skončí
+landing-ticks: 30
+# Do jaké vzdálenosti hledá /er ring add stěny kruhu
+detect-max-radius: 20
+
+scoreboard:
+  title: '&b&lELYTRA ZÁVOD'
+  lines:
+  - '&7Trať: &f%wylelytra_track%'
+  - ''
+  - '&7Čas: &e%wylelytra_time%'
+  - '&7Body: &a%wylelytra_points%&7/&a%wylelytra_total%'
+  - '&7Další kruh: &b%wylelytra_next%'
+  - '&7Vzdálenost: &f%wylelytra_nextdist% m'
+  - '&7Minuto: &c%wylelytra_missed%'
+  - ' '
+  - '&7Rekord: &6%wylelytra_best%'
+  - '&8wylvarion.cz'
+
+messages:
+  prefix: '&b&lELYTRA &8» &7'

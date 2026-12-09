@@ -1,0 +1,17 @@
+name: WylElytra
+version: 1.0.0
+main: cz.wylvarion.elytra.WylElytra
+api-version: '1.21'
+author: Wylvarion
+description: Elytra závody – průlety kruhy, časomíra, žebříček
+softdepend: [PlaceholderAPI, TAB]
+commands:
+  elytrarun:
+    description: Elytra závody
+    usage: /elytrarun help
+    aliases: [er, elytra, zavod]
+permissions:
+  wylelytra.use:
+    default: true
+  wylelytra.admin:
+    default: op
