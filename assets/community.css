@@ -890,3 +890,6 @@
   #eventsMount .event-date{flex-basis:auto;padding:14px 20px;}
   #eventsMount .event-date .event-day{font-size:28px;}
 }
+
+/* Eventy – admin formulář: větší pole na popis */
+#eaDesc{min-height:280px;width:100%;resize:vertical;font-size:15px;line-height:1.5;box-sizing:border-box;}
