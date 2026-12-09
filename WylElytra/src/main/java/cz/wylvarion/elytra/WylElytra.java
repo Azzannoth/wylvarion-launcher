@@ -37,6 +37,11 @@ public final class WylElytra extends JavaPlugin implements Listener, TabComplete
     final Map<String, Track> tracks = new LinkedHashMap<>();
     final Map<UUID, Race> races = new HashMap<>();
     private final Set<UUID> showAll = new HashSet<>();
+    /** tratě, kde právě běží závod (po /er go) */
+    private final Set<String> running = new HashSet<>();
+    /** výsledky aktuální jízdy na trati + kdo v ní jel */
+    private final Map<String, List<Track.Result>> heatResults = new HashMap<>();
+    private final Map<String, Set<UUID>> heatPlayers = new HashMap<>();
     private Board board;
     private NamespacedKey tagKey;
     private long tick;
@@ -45,7 +50,7 @@ public final class WylElytra extends JavaPlugin implements Listener, TabComplete
     static final class Race {
         final Track track;
         int next = 0, points = 0, missed = 0;
-        int countdown;               // ticků do startu
+        int countdown = -1;          // ticků do startu, -1 = čeká na admina
         long startMs = 0;            // 0 = ještě odpočet
         Vector last;
         int groundTicks = 0;
@@ -159,7 +164,8 @@ public final class WylElytra extends JavaPlugin implements Listener, TabComplete
 
     // ---------------------------------------------------------------- start / konec závodu
     void startRace(Player p, Track t) {
-        if (races.containsKey(p.getUniqueId())) { send(p, "&cUž závodíš. &7/er leave"); return; }
+        if (races.containsKey(p.getUniqueId())) { send(p, "&cUž jsi přihlášený do závodu. &7/er leave"); return; }
+        if (running.contains(t.id)) { send(p, "&cNa trati &f" + t.displayName + " &cprávě běží závod – počkej na další."); return; }
         if (!t.enabled) { send(p, "&cTahle trať je teď zavřená."); return; }
         if (t.start == null || t.world() == null || t.rings.isEmpty()) { send(p, "&cTrať ještě není připravená (chybí start nebo kruhy)."); return; }
         boolean provide = getConfig().getBoolean("provide-elytra", true);
@@ -181,7 +187,7 @@ public final class WylElytra extends JavaPlugin implements Listener, TabComplete
             Map<Integer, ItemStack> left = p.getInventory().addItem(fw);
             if (!left.isEmpty()) send(p, "&eNemáš místo v inventáři na rakety.");
         }
-        r.countdown = Math.max(1, getConfig().getInt("countdown-seconds", 3)) * 20;
+        r.countdown = -1;
         races.put(p.getUniqueId(), r);
         r.internalTp = true;
         p.teleport(t.start);
@@ -189,7 +195,10 @@ public final class WylElytra extends JavaPlugin implements Listener, TabComplete
         r.last = p.getLocation().toVector();
         p.setGliding(false);
         board.show(p);
-        send(p, "&fTrať &b" + t.displayName + "&f – &e" + t.rings.size() + " kruhů&f. Proleť je v pořadí, minutý kruh se nepočítá!");
+        send(p, "&fPřihlášen na trať &b" + t.displayName + "&f – &e" + t.rings.size() + " kruhů&f. Proleť je v pořadí, minutý kruh se nepočítá!");
+        send(p, "&7Čekej na start – závod spustí admin. &8(/er leave = odejít)");
+        for (Player o : Bukkit.getOnlinePlayers()) if (o.hasPermission("wylelytra.admin") && o != p)
+            o.sendMessage(Text.c(getConfig().getString("messages.prefix", "&b&lELYTRA &8» &7") + "&f" + p.getName() + " &7se přihlásil na &b" + t.id + " &8(" + waiting(t).size() + " čeká)"));
     }
 
     void endRace(Player p, String reason, boolean record) {
@@ -201,6 +210,10 @@ public final class WylElytra extends JavaPlugin implements Listener, TabComplete
         long ms = r.elapsed();
         boolean finished = r.next >= t.rings.size() && r.points > 0;
         if (reason != null) send(p, reason);
+        if (r.startMs > 0 && heatPlayers.containsKey(t.id)) {
+            heatResults.computeIfAbsent(t.id, k -> new ArrayList<>()).add(new Track.Result(p.getUniqueId(), p.getName(), r.points, record ? ms : Long.MAX_VALUE / 4, finished, System.currentTimeMillis()));
+        }
+        getServer().getScheduler().runTask(this, () -> checkHeatEnd(t));
         if (record && r.startMs > 0) {
             p.sendMessage(Text.c("&8&m                                        "));
             p.sendMessage(Text.c(" &b&l" + t.displayName + " &7– " + (finished ? "&a&lCÍL" : "&e&lNEDOKONČENO")));
@@ -223,6 +236,63 @@ public final class WylElytra extends JavaPlugin implements Listener, TabComplete
             p.sendMessage(Text.c("&8&m                                        "));
             p.playSound(p.getLocation(), finished ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 1f);
         }
+    }
+
+    List<Player> waiting(Track t) {
+        List<Player> l = new ArrayList<>();
+        for (Map.Entry<UUID, Race> e : races.entrySet())
+            if (e.getValue().track == t && e.getValue().startMs == 0 && e.getValue().countdown < 0) { Player p = Bukkit.getPlayer(e.getKey()); if (p != null) l.add(p); }
+        return l;
+    }
+
+    /** admin: odstartuje všechny čekající na trati */
+    void go(CommandSender s, Track t) {
+        if (running.contains(t.id)) { send(s, "&cNa trati už závod běží."); return; }
+        List<Player> ws = waiting(t);
+        if (ws.isEmpty()) { send(s, "&cNa trati nikdo nečeká. Hráči se přihlásí přes &f/er join " + t.id); return; }
+        running.add(t.id);
+        heatResults.put(t.id, new ArrayList<>());
+        Set<UUID> hp = new HashSet<>();
+        int cd = Math.max(1, getConfig().getInt("countdown-seconds", 3)) * 20;
+        for (Player p : ws) { races.get(p.getUniqueId()).countdown = cd; hp.add(p.getUniqueId()); }
+        heatPlayers.put(t.id, hp);
+        send(s, "&aStartuju závod na &f" + t.displayName + " &a– " + ws.size() + " hráčů.");
+    }
+
+    /** když dojel poslední hráč jízdy, pošle všem účastníkům pořadí */
+    private void checkHeatEnd(Track t) {
+        if (!running.contains(t.id)) return;
+        for (Race r : races.values()) if (r.track == t) return;
+        running.remove(t.id);
+        Set<UUID> hp = heatPlayers.remove(t.id);
+        List<Track.Result> res = heatResults.remove(t.id);
+        if (hp == null || res == null || res.isEmpty()) return;
+        Collections.sort(res);
+        List<net.kyori.adventure.text.Component> lines = new ArrayList<>();
+        lines.add(Text.c("&8&m                                        "));
+        lines.add(Text.c(" &b&lVÝSLEDKY &7– &f" + t.displayName));
+        int i = 1;
+        for (Track.Result r : res) {
+            String medal = i == 1 ? "&6&l1." : i == 2 ? "&7&l2." : i == 3 ? "&c&l3." : "&8" + i + ".";
+            lines.add(Text.c(" " + medal + " &f" + r.name + " &7– &a" + r.points + "/" + t.rings.size()
+                    + (r.millis >= Long.MAX_VALUE / 8 ? " &8(odešel)" : " &7· &e" + Text.time(r.millis)) + (r.finished ? "" : " &8(nedokončeno)")));
+            i++;
+        }
+        lines.add(Text.c("&8&m                                        "));
+        Set<UUID> to = new HashSet<>(hp);
+        for (Player o : Bukkit.getOnlinePlayers()) if (o.hasPermission("wylelytra.admin")) to.add(o.getUniqueId());
+        for (UUID u : to) { Player o = Bukkit.getPlayer(u); if (o != null) lines.forEach(o::sendMessage); }
+    }
+
+    /** admin: zruší vše na trati bez zápisu výsledků */
+    void cancel(CommandSender s, Track t) {
+        int n = 0;
+        for (UUID u : new ArrayList<>(races.keySet())) {
+            Race r = races.get(u); Player p = Bukkit.getPlayer(u);
+            if (r != null && r.track == t && p != null) { heatPlayers.getOrDefault(t.id, new HashSet<>()).remove(u); endRace(p, "&cZávod zrušil admin.", false); n++; }
+        }
+        running.remove(t.id); heatPlayers.remove(t.id); heatResults.remove(t.id);
+        send(s, "&eZrušeno – " + n + " hráčů.");
     }
 
     private ItemStack tagged(ItemStack it, String name) {
@@ -258,6 +328,10 @@ public final class WylElytra extends JavaPlugin implements Listener, TabComplete
             Race r = races.get(u);
             if (p == null || r == null) { races.remove(u); continue; }
             Track t = r.track;
+            if (r.startMs == 0 && r.countdown < 0) {                // čeká na admina
+                if (tick % 20 == 0) p.sendActionBar(Text.c("&e⏳ Čekáme na start od admina… &7(" + waiting(t).size() + " přihlášených) &8· /er leave"));
+                continue;
+            }
             if (r.startMs == 0) {                                   // odpočet
                 if (r.countdown % 20 == 0) {
                     int s = r.countdown / 20;
@@ -510,12 +584,13 @@ public final class WylElytra extends JavaPlugin implements Listener, TabComplete
 
     private void help(CommandSender s, boolean admin) {
         send(s, "&fElytra závody:");
-        s.sendMessage(Text.c("  &b/er join <trať> &7– začít závod"));
+        s.sendMessage(Text.c("  &b/er join <trať> &7– přihlásit se, závod odstartuje admin"));
         s.sendMessage(Text.c("  &b/er leave &7– ukončit závod"));
         s.sendMessage(Text.c("  &b/er top <trať> &7– žebříček"));
         s.sendMessage(Text.c("  &b/er list &7– seznam tratí"));
         if (!admin) return;
         s.sendMessage(Text.c("&6Admin:"));
+        s.sendMessage(Text.c("  &e/er go <trať> &7– odstartovat všechny přihlášené &7· &e/er players <trať> &7· &e/er cancel <trať>"));
         s.sendMessage(Text.c("  &e/er create <trať> [název…] &7· &e/er delete <trať> &7· &e/er rename <trať> <název…>"));
         s.sendMessage(Text.c("  &e/er setstart <trať> &7– start = kde stojíš (i směr pohledu)"));
         s.sendMessage(Text.c("  &e/er ring add <trať> [poloměr] &7– postav se doprostřed kruhu; bez poloměru se kruh najde sám"));
@@ -570,6 +645,32 @@ public final class WylElytra extends JavaPlugin implements Listener, TabComplete
                 if (t == null) { send(s, "&cTrať neexistuje."); return true; }
                 t.start = p.getLocation().clone(); t.world = p.getWorld().getName(); saveTracks();
                 send(s, "&aStart nastaven.");
+            }
+            case "go", "spustit" -> {
+                if (a.length < 2) return false;
+                Track t = tracks.get(a[1].toLowerCase(Locale.ROOT));
+                if (t == null) { send(s, "&cTrať neexistuje."); return true; }
+                go(s, t);
+            }
+            case "cancel", "zrusit" -> {
+                if (a.length < 2) return false;
+                Track t = tracks.get(a[1].toLowerCase(Locale.ROOT));
+                if (t == null) { send(s, "&cTrať neexistuje."); return true; }
+                cancel(s, t);
+            }
+            case "players", "hraci" -> {
+                if (a.length < 2) return false;
+                Track t = tracks.get(a[1].toLowerCase(Locale.ROOT));
+                if (t == null) { send(s, "&cTrať neexistuje."); return true; }
+                List<String> w = new ArrayList<>(), f = new ArrayList<>();
+                for (Map.Entry<UUID, Race> e : races.entrySet()) {
+                    if (e.getValue().track != t) continue;
+                    Player o = Bukkit.getPlayer(e.getKey());
+                    if (o == null) continue;
+                    if (e.getValue().startMs == 0 && e.getValue().countdown < 0) w.add(o.getName()); else f.add(o.getName());
+                }
+                send(s, "&fČeká (" + w.size() + "): &e" + String.join(", ", w));
+                send(s, "&fLetí (" + f.size() + "): &a" + String.join(", ", f));
             }
             case "toggle" -> {
                 if (a.length < 2) return false;
@@ -662,7 +763,7 @@ public final class WylElytra extends JavaPlugin implements Listener, TabComplete
         List<String> out = new ArrayList<>();
         if (a.length == 1) {
             out.addAll(List.of("join", "leave", "top", "list"));
-            if (admin) out.addAll(List.of("create", "delete", "rename", "setstart", "ring", "show", "toggle", "resettop", "reload"));
+            if (admin) out.addAll(List.of("go", "cancel", "players", "create", "delete", "rename", "setstart", "ring", "show", "toggle", "resettop", "reload"));
         } else if (a.length == 2) {
             String sub = a[0].toLowerCase(Locale.ROOT);
             if (sub.equals("ring") && admin) out.addAll(List.of("add", "insert", "set", "remove", "list", "tp"));
