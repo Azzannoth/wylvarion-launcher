@@ -2233,7 +2233,7 @@
         const a = dt(e.event_date), b = dt(e.end_date);
         if (isNaN(a) || isNaN(b) || a.toDateString() === b.toDateString()) return h;
         const days = a.getMonth() === b.getMonth() ? `${a.getDate()}.–${b.getDate()}.` : `${a.getDate()}. ${a.getMonth() + 1}.–${b.getDate()}. ${b.getMonth() + 1}.`;
-        h = h.replace(/<div class="event-day">[^<]*<\/div>/, `<div class="event-day" style="font-size:.55em;line-height:1.15;white-space:nowrap">${days}</div>`)
+        h = h.replace(/<div class="event-day">[^<]*<\/div>/, `<div class="event-day" style="font-size:26px;line-height:1.15;white-space:nowrap">${days}</div>`)
              .replace(/<div class="event-time">[^<]*<\/div>/, `<div class="event-time">${pad(a.getHours())}:${pad(a.getMinutes())} → ${fmt(b)}</div>`)
              .replace(/(<span class="event-status[^>]*>[^<]*<\/span>)/, `$1 <span class="event-status" style="opacity:.85">⏳ ${dur(a, b)}</span>`);
       } catch (err) { /* nech původní */ }

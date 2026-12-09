@@ -875,3 +875,18 @@
 .tr-sellbox input{width:90px;padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.15);background:rgba(0,0,0,.25);color:inherit}
 .tr-sellbox small{flex-basis:100%;opacity:.7}
 .tr-sellmsg{flex-basis:100%;margin:0;font-weight:600}.tr-sellmsg.ok{color:#36f397}.tr-sellmsg.err{color:#ff6b6b}
+
+/* Eventy: větší písmo (přání hráčů) */
+#eventsMount .event-date{flex-basis:130px;padding:20px 12px;}
+#eventsMount .event-date .event-day{font-size:40px;}
+#eventsMount .event-date .event-month{font-size:15px;margin-top:8px;}
+#eventsMount .event-date .event-time{font-size:14px;margin-top:10px;opacity:1;line-height:1.35;}
+#eventsMount .event-status{font-size:13px;padding:4px 12px;}
+#eventsMount .event-body h3{font-size:23px;}
+#eventsMount .event-desc{font-size:16.5px;line-height:1.55;}
+#eventsMount .event-reward-chip{font-size:14.5px;padding:5px 13px;}
+#eventsMount .event-countdown{font-size:15px;}
+@media (max-width:720px){
+  #eventsMount .event-date{flex-basis:auto;padding:14px 20px;}
+  #eventsMount .event-date .event-day{font-size:28px;}
+}
