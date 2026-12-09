@@ -2294,3 +2294,85 @@
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
+
+/* ===== Eventy: koncepty (rozpracovaný event vidí jen eventeři a správci) ===== */
+(function () {
+  const DRAFT_ID = 'eaDraft';
+  function draftBox() { return document.getElementById(DRAFT_ID); }
+  function injectDraftCheckbox() {
+    const desc = document.getElementById('eaDesc');
+    if (!desc || draftBox()) return;
+    const form = desc.closest('form') || desc.parentElement.parentElement;
+    const submit = form && form.querySelector('button[type="submit"]');
+    if (!submit) return;
+    const lab = document.createElement('label');
+    lab.className = 'ea-draft-toggle';
+    lab.innerHTML = '<input type="checkbox" id="' + DRAFT_ID + '" checked> 📝 <strong>Koncept</strong> – uvidí ho jen eventeři a správci. Až bude hotový, odškrtni a ulož = zveřejní se (i na Discord).';
+    const row = submit.closest('.event-admin-row') || submit;
+    row.parentNode.insertBefore(lab, row);
+  }
+  if (typeof window.renderEventAdminPanel === 'function' && !window.renderEventAdminPanel.__draft) {
+    const orig = window.renderEventAdminPanel;
+    const w = function () { const r = orig.apply(this, arguments); try { injectDraftCheckbox(); } catch (e) {} return r; };
+    w.__draft = true; window.renderEventAdminPanel = w;
+  }
+  if (typeof window.fillEventForm === 'function' && !window.fillEventForm.__draft) {
+    const orig = window.fillEventForm;
+    const w = function (e) { const r = orig.apply(this, arguments); try { injectDraftCheckbox(); const b = draftBox(); if (b) b.checked = !!(e && e.draft); } catch (x) {} return r; };
+    w.__draft = true; window.fillEventForm = w;
+  }
+  if (typeof window.resetEventForm === 'function' && !window.resetEventForm.__draft) {
+    const orig = window.resetEventForm;
+    const w = function () { const r = orig.apply(this, arguments); try { const b = draftBox(); if (b) b.checked = true; } catch (x) {} return r; };
+    w.__draft = true; window.resetEventForm = w;
+  }
+  // přidat příznak konceptu k ukládání eventu
+  if (!window.fetch.__draft) {
+    const of = window.fetch;
+    const nf = function (url, opts) {
+      try {
+        if (typeof url === 'string' && url.indexOf('events-manage.php') >= 0 && url.indexOf('t=events-admin') >= 0 && opts && typeof opts.body === 'string') {
+          const p = JSON.parse(opts.body);
+          if (p && (p.action === 'add' || p.action === 'edit')) {
+            const b = draftBox();
+            p.draft = b ? !!b.checked : false;
+            opts = Object.assign({}, opts, { body: JSON.stringify(p) });
+          }
+        }
+      } catch (e) { /* nech původní */ }
+      return of.call(this, url, opts);
+    };
+    nf.__draft = true; window.fetch = nf;
+  }
+  // karta: označit koncept
+  if (typeof window.eventCardHTML === 'function' && !window.eventCardHTML.__draft) {
+    const orig = window.eventCardHTML;
+    const w = function (e) {
+      let h = orig.apply(this, arguments);
+      try {
+        if (e && e.draft) {
+          h = h.replace('class="event-card', 'class="event-card event-draft')
+               .replace(/(<div class="event-body">)/, '$1<span class="event-status event-draft-badge">📝 Koncept – vidí jen eventeři</span> ');
+        }
+      } catch (x) {}
+      return h;
+    };
+    w.__draft = true; w.__multi = orig.__multi; window.eventCardHTML = w;
+  }
+  // seznam ve správě: označit koncept
+  if (typeof window.renderEventAdminList === 'function' && !window.renderEventAdminList.__draft) {
+    const orig = window.renderEventAdminList;
+    const w = function () {
+      const r = orig.apply(this, arguments);
+      try {
+        const all = [...((window.eventsData || eventsData).upcoming || []), ...((window.eventsData || eventsData).done || [])];
+        const items = document.querySelectorAll('#eventAdminList .event-admin-item');
+        items.forEach((it, i) => { const e = all[i]; if (e && e.draft && !it.querySelector('.ea-draft-mark')) { const s = it.querySelector('span'); if (s) s.insertAdjacentHTML('afterbegin', '<span class="ea-draft-mark">📝 KONCEPT</span> '); } });
+      } catch (x) {}
+      return r;
+    };
+    w.__draft = true; window.renderEventAdminList = w;
+  }
+  try { if (typeof updateEventAdminVisibility === 'function') updateEventAdminVisibility(); } catch (e) {}
+  try { if (typeof renderEvents === 'function' && typeof eventsData !== 'undefined' && eventsData) renderEvents(); } catch (e) {}
+})();

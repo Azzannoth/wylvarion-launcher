@@ -893,3 +893,10 @@
 
 /* Eventy – admin formulář: větší pole na popis */
 #eaDesc{min-height:280px;width:100%;resize:vertical;font-size:15px;line-height:1.5;box-sizing:border-box;}
+
+/* Eventy – koncepty */
+.ea-draft-toggle{display:flex;align-items:center;gap:8px;margin:6px 0 12px;padding:10px 12px;border:1px dashed rgba(255,200,90,.55);border-radius:10px;background:rgba(255,200,90,.07);font-size:14px;cursor:pointer;}
+.ea-draft-toggle input{width:18px;height:18px;flex:0 0 auto;}
+.event-card.event-draft{border:2px dashed rgba(255,200,90,.7);opacity:.92;}
+.event-status.event-draft-badge{background:rgba(255,200,90,.18);color:#ffd27a;margin-right:6px;}
+.ea-draft-mark{color:#ffd27a;font-weight:800;font-size:12px;}
