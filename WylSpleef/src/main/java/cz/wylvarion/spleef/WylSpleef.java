@@ -594,7 +594,8 @@ public final class WylSpleef extends JavaPlugin implements Listener, TabComplete
         s.sendMessage(Text.c("&6Admin – příprava:"));
         s.sendMessage(Text.c("  &e/spleef create <aréna> &7· &e/spleef delete <aréna>"));
         s.sendMessage(Text.c("  &e/spleef setlobby <aréna> &7– lobby = kde stojíš (sem jdou i vypadlí)"));
-        s.sendMessage(Text.c("  &e/spleef floor add <aréna> &7– postav se na sníh (nebo na něj koukej): označí celou navazující sněhovou plochu v té výšce"));
+        s.sendMessage(Text.c("  &e/spleef floor circle <aréna> <poloměr> [postavit] &7– kruh se středem pod tebou; s &fpostavit&7 doplní sníh"));
+        s.sendMessage(Text.c("  &e/spleef floor add <aréna> &7– celá navazující sněhová plocha, na které stojíš &7· &e/spleef floor remove <aréna> &7– odznačí patro pod tebou"));
         s.sendMessage(Text.c("  &e/spleef floor clear <aréna> &7· &e/spleef floor show <aréna> &7(částice 30 s)"));
         s.sendMessage(Text.c("  &e/spleef addspawn <aréna> &7· &e/spleef clearspawns <aréna> &7(bez spawnů = náhodně po ploše)"));
         s.sendMessage(Text.c("  &e/spleef setdeathy <aréna> &7– výška, pod kterou se vypadává (jinak 2 bloky pod podlahou)"));
@@ -658,6 +659,39 @@ public final class WylSpleef extends JavaPlugin implements Listener, TabComplete
                         send(s, "&aPřidáno &f" + n + " &abloků podlahy (výška Y " + b.getY() + "). Celkem &f" + ar.floor.size() + "&a. Další patro: stoupni si na něj a znovu &f/spleef floor add " + ar.id);
                         showFloor.put(p.getUniqueId(), 200);
                     }
+                    case "circle", "kruh" -> {
+                        if (p == null || a.length < 4) { send(s, "&7Použití: &f/spleef floor circle <aréna> <poloměr> [postavit] &8– střed = blok, na kterém stojíš"); return true; }
+                        if (!p.getWorld().getName().equals(ar.world)) { send(s, "&cAréna je ve světě " + ar.world + "."); return true; }
+                        Game g = games.get(ar.id);
+                        if (g != null && g.state != State.WAITING) { send(s, "&cBěhem hry ne."); return true; }
+                        double r;
+                        try { r = Double.parseDouble(a[3].replace(',', '.')); } catch (Exception ex) { send(s, "&cPoloměr musí být číslo."); return true; }
+                        if (r < 1 || r > 120) { send(s, "&cPoloměr 1–120."); return true; }
+                        boolean build = a.length > 4 && (a[4].equalsIgnoreCase("postavit") || a[4].equalsIgnoreCase("build"));
+                        Block c = p.getLocation().subtract(0, 0.2, 0).getBlock();
+                        if (c.getType().isAir()) c = c.getRelative(BlockFace.DOWN);
+                        int cx = c.getX(), cy = c.getY(), cz = c.getZ(), R = (int) Math.ceil(r);
+                        int added = 0, built = 0, skipped = 0;
+                        for (int dx = -R; dx <= R; dx++) for (int dz = -R; dz <= R; dz++) {
+                            if (dx * dx + dz * dz > r * r + r * 0.5) continue;           // +půl bloku = hezčí kulatý okraj
+                            Block b = p.getWorld().getBlockAt(cx + dx, cy, cz + dz);
+                            if (build && b.getType().isAir()) { b.setType(Material.SNOW_BLOCK, false); built++; }
+                            if (!floorMaterial(b.getType())) { skipped++; continue; }
+                            if (ar.floor.put(Arena.key(b.getX(), b.getY(), b.getZ()), b.getBlockData().getAsString()) == null) added++;
+                        }
+                        save();
+                        send(s, "&aKruh r=" + a[3] + " na Y " + cy + ": označeno &f" + added + " &abloků" + (build ? ", postaveno &f" + built + " &asněhu" : "")
+                                + (skipped > 0 ? " &7(" + skipped + " bloků v kruhu není sníh – přeskočeno" + (build ? "" : "; přidej &fpostavit&7, ať se díry doplní sněhem") + ")" : "") + "&a. Celkem &f" + ar.floor.size());
+                        showFloor.put(p.getUniqueId(), 200);
+                    }
+                    case "remove" -> {
+                        if (p == null) return true;
+                        Block b = floorBlockFor(p);
+                        if (b == null || !ar.isFloor(b)) { send(s, "&cStoupni si na označenou podlahu (nebo se na ni koukni)."); return true; }
+                        int y = b.getY(), n = 0;
+                        for (Iterator<Long> it = ar.floor.keySet().iterator(); it.hasNext(); ) if (Arena.ky(it.next()) == y) { it.remove(); n++; }
+                        save(); send(s, "&aOdznačeno patro Y " + y + " (" + n + " bloků).");
+                    }
                     case "clear" -> { ar.floor.clear(); save(); send(s, "&aPodlaha odznačena."); }
                     case "show" -> { if (p != null) { showFloor.put(p.getUniqueId(), 600); send(s, "&aUkazuju podlahu 30 s (zelené částice)."); } }
                     default -> { return false; }
@@ -701,9 +735,11 @@ public final class WylSpleef extends JavaPlugin implements Listener, TabComplete
             out.addAll(List.of("join", "leave", "list"));
             if (admin) out.addAll(List.of("create", "delete", "setlobby", "floor", "addspawn", "clearspawns", "setdeathy", "start", "stop", "reset", "info", "reload"));
         } else if (a.length == 2) {
-            if (a[0].equalsIgnoreCase("floor") && admin) out.addAll(List.of("add", "clear", "show"));
+            if (a[0].equalsIgnoreCase("floor") && admin) out.addAll(List.of("circle", "add", "remove", "clear", "show"));
             else if (!a[0].equalsIgnoreCase("create")) out.addAll(arenas.keySet());
         } else if (a.length == 3 && a[0].equalsIgnoreCase("floor")) out.addAll(arenas.keySet());
+        else if (a.length == 4 && a[0].equalsIgnoreCase("floor") && a[1].equalsIgnoreCase("circle")) out.addAll(List.of("10", "15", "20"));
+        else if (a.length == 5 && a[0].equalsIgnoreCase("floor") && a[1].equalsIgnoreCase("circle")) out.add("postavit");
         String last = a[a.length - 1].toLowerCase(Locale.ROOT);
         out.removeIf(x -> !x.startsWith(last));
         return out;
