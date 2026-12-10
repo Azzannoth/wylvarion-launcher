@@ -1,0 +1,24 @@
+# WylSpleef
+# Bloky, ze kterých může být podlaha (/spleef floor add vybere jen tyhle a jen ty, co na sebe navazují)
+floor-materials: [SNOW_BLOCK, POWDER_SNOW, SNOW]
+# Hra se spustí sama, když je v lobby aspoň tolik hráčů (0 = spouští jen admin /spleef start)
+auto-start-players: 0
+min-players: 2
+countdown-seconds: 5
+# Hráč dostane lopatu (sníh pak rozbije na jedno kliknutí vždycky, i bez lopaty)
+give-shovel: true
+# Za rozbitý blok dostane sněhovou kouli
+snowball-per-block: true
+# Sněhová koule, která trefí blok podlahy, ho rozbije
+snowball-breaks-floor: true
+# Odstrčení hráče sněhovou koulí
+snowball-knockback: 0.9
+# Pod kolik bloků pod nejnižší vrstvou podlahy hráč vypadne (když není nastavené /spleef setdeathy)
+death-depth: 2
+# Max. délka hry v sekundách (0 = bez limitu); po vypršení vyhraje ten, kdo je nejvýš/přežil
+max-seconds: 600
+# Příkazy pro vítěze (%player% = jméno, %arena% = aréna)
+winner-commands:
+  - 'eco give %player% 500'
+messages:
+  prefix: '&f&lSPLEEF &8» &7'

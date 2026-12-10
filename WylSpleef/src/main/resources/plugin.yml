@@ -1,0 +1,16 @@
+name: WylSpleef
+version: 1.0.0
+main: cz.wylvarion.spleef.WylSpleef
+api-version: '1.21'
+author: Wylvarion
+description: Spleef – kreslená/kruhová aréna, boří se jen sníh, poslední vyhrává
+commands:
+  spleef:
+    description: Spleef
+    usage: /spleef help
+    aliases: [spl]
+permissions:
+  wylspleef.use:
+    default: true
+  wylspleef.admin:
+    default: op
