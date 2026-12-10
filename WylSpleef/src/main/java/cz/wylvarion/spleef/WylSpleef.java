@@ -660,7 +660,7 @@ public final class WylSpleef extends JavaPlugin implements Listener, TabComplete
                         showFloor.put(p.getUniqueId(), 200);
                     }
                     case "circle", "kruh" -> {
-                        if (p == null || a.length < 4) { send(s, "&7Použití: &f/spleef floor circle <aréna> <poloměr> [postavit] &8– střed = blok, na kterém stojíš"); return true; }
+                        if (p == null || a.length < 4) { send(s, "&7Použití: &f/spleef floor circle <aréna> <poloměr> [postavit [blok]] &8– střed = blok, na kterém stojíš"); return true; }
                         if (!p.getWorld().getName().equals(ar.world)) { send(s, "&cAréna je ve světě " + ar.world + "."); return true; }
                         Game g = games.get(ar.id);
                         if (g != null && g.state != State.WAITING) { send(s, "&cBěhem hry ne."); return true; }
@@ -668,6 +668,17 @@ public final class WylSpleef extends JavaPlugin implements Listener, TabComplete
                         try { r = Double.parseDouble(a[3].replace(',', '.')); } catch (Exception ex) { send(s, "&cPoloměr musí být číslo."); return true; }
                         if (r < 1 || r > 120) { send(s, "&cPoloměr 1–120."); return true; }
                         boolean build = a.length > 4 && (a[4].equalsIgnoreCase("postavit") || a[4].equalsIgnoreCase("build"));
+                        Material buildMat = Material.SNOW_BLOCK;
+                        if (build && a.length > 5) {
+                            Material m = Material.matchMaterial(a[5]);
+                            if (m == null || !m.isBlock() || !m.isSolid()) { send(s, "&cNeznámý pevný blok: " + a[5]); return true; }
+                            buildMat = m;
+                        }
+                        if (build && !floorMaterial(buildMat)) {   // ať jde nový materiál bořit
+                            List<String> fm = new ArrayList<>(getConfig().getStringList("floor-materials"));
+                            fm.add(buildMat.name()); getConfig().set("floor-materials", fm); saveConfig();
+                            send(s, "&7Blok &f" + buildMat.name() + " &7přidán mezi bloky, které jdou ve spleefu bořit.");
+                        }
                         Block c = p.getLocation().subtract(0, 0.2, 0).getBlock();
                         if (c.getType().isAir()) c = c.getRelative(BlockFace.DOWN);
                         int cx = c.getX(), cy = c.getY(), cz = c.getZ(), R = (int) Math.ceil(r);
@@ -675,7 +686,7 @@ public final class WylSpleef extends JavaPlugin implements Listener, TabComplete
                         for (int dx = -R; dx <= R; dx++) for (int dz = -R; dz <= R; dz++) {
                             if (dx * dx + dz * dz > r * r + r * 0.5) continue;           // +půl bloku = hezčí kulatý okraj
                             Block b = p.getWorld().getBlockAt(cx + dx, cy, cz + dz);
-                            if (build && b.getType().isAir()) { b.setType(Material.SNOW_BLOCK, false); built++; }
+                            if (build && (b.getType().isAir() || (buildMat != Material.SNOW_BLOCK && floorMaterial(b.getType()) && b.getType() != buildMat))) { b.setType(buildMat, false); built++; }
                             if (!floorMaterial(b.getType())) { skipped++; continue; }
                             if (ar.floor.put(Arena.key(b.getX(), b.getY(), b.getZ()), b.getBlockData().getAsString()) == null) added++;
                         }
@@ -740,6 +751,8 @@ public final class WylSpleef extends JavaPlugin implements Listener, TabComplete
         } else if (a.length == 3 && a[0].equalsIgnoreCase("floor")) out.addAll(arenas.keySet());
         else if (a.length == 4 && a[0].equalsIgnoreCase("floor") && a[1].equalsIgnoreCase("circle")) out.addAll(List.of("10", "15", "20"));
         else if (a.length == 5 && a[0].equalsIgnoreCase("floor") && a[1].equalsIgnoreCase("circle")) out.add("postavit");
+        else if (a.length == 6 && a[0].equalsIgnoreCase("floor") && a[1].equalsIgnoreCase("circle"))
+            out.addAll(List.of("snow_block", "white_wool", "light_blue_wool", "white_concrete", "packed_ice", "ice", "clay", "sand", "red_wool", "tnt"));
         String last = a[a.length - 1].toLowerCase(Locale.ROOT);
         out.removeIf(x -> !x.startsWith(last));
         return out;
