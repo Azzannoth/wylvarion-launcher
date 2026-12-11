@@ -49,7 +49,11 @@ if ($action === 'stats') {
         $names = array_values(array_filter(array_map(fn($n) => preg_replace('/[^A-Za-z0-9_.]/', '', (string)$n), $online)));
         store_update('mcstate', function (&$d) use ($names, $in) { $d['online'] = !empty($in['shutdown']) ? [] : $names; $d['online_at'] = time(); });
     }
-    exit('ok');
+    echo 'ok';
+    // kontrola streamů tvůrců běží i bez návštěv webu (počítání hodin pro žebříček tvůrců)
+    if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+    try { require_once __DIR__ . '/_live_core.php'; lv_refresh(); } catch (Throwable $e) { }
+    exit;
 }
 
 if ($action === 'qsync') {
