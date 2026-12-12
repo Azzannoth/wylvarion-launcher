@@ -137,8 +137,9 @@ public final class WylSpleef extends JavaPlugin implements Listener, TabComplete
             for (int i = 0; i < Math.min(arr.length, inv.size()); i++) arr[i] = inv.get(i) instanceof ItemStack it ? it : null;
             p.getInventory().setContents(arr);
         }
-        try { p.setGameMode(GameMode.valueOf(y.getString("gamemode", "SURVIVAL"))); } catch (Exception ignored) { }
-        p.setAllowFlight(y.getBoolean("allow-flight") || p.getGameMode() == GameMode.CREATIVE || p.getGameMode() == GameMode.SPECTATOR);
+        p.setGameMode(GameMode.SURVIVAL);   // ze spleefu se odchází vždy v survivalu
+        p.setFlying(false);
+        p.setAllowFlight(y.getBoolean("allow-flight") && p.hasPermission("essentials.fly"));
         p.setFoodLevel(y.getInt("food", 20));
         p.setFallDistance(0);
         if (teleportBack) { Location l = y.getLocation("loc"); if (l != null && l.getWorld() != null) p.teleport(l); }
@@ -177,7 +178,7 @@ public final class WylSpleef extends JavaPlugin implements Listener, TabComplete
         Game g = games.computeIfAbsent(a.id, k -> new Game(a));
         if (g.state != State.WAITING) { send(p, "&cHra už běží – počkej na další kolo."); return; }
         backup(p);
-        p.setGameMode(GameMode.ADVENTURE);
+        p.setGameMode(GameMode.SURVIVAL);
         p.setAllowFlight(false); p.setFlying(false);
         p.teleport(a.lobby);
         g.players.add(p.getUniqueId());
@@ -275,7 +276,7 @@ public final class WylSpleef extends JavaPlugin implements Listener, TabComplete
         g.frozen.remove(p.getUniqueId());
         removeGameItems(p);
         p.setFallDistance(0);
-        p.setGameMode(GameMode.ADVENTURE);
+        p.setGameMode(GameMode.SURVIVAL);
         p.teleport(g.arena.lobby);
         p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
         p.showTitle(Title.title(Text.c("&c&lVYPADL JSI"), Text.c("&7Počkej v lobby na konec hry"),
