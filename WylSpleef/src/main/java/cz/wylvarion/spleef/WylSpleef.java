@@ -104,15 +104,24 @@ public final class WylSpleef extends JavaPlugin implements Listener, TabComplete
 
     private void backup(Player p) {
         YamlConfiguration y = new YamlConfiguration();
-        y.set("inv", Arrays.asList(p.getInventory().getContents()));
         y.set("gamemode", p.getGameMode().name());
         y.set("allow-flight", p.getAllowFlight());
         y.set("loc", p.getLocation());
         y.set("food", p.getFoodLevel());
         y.set("health", p.getHealth());
         try { y.save(pendingFile(p.getUniqueId())); } catch (Exception e) { getLogger().severe("záloha hráče " + p.getName() + ": " + e); }
-        p.getInventory().clear();
         p.setFireTicks(0);
+    }
+
+    /** odebere jen věci, které dal spleef (lopata, sněhové koule) – na nic jiného v inventáři nesahá */
+    private void removeGameItems(Player p) {
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getSize(); i++) if (isGameItem(inv.getItem(i))) inv.setItem(i, null);
+        if (isGameItem(p.getItemOnCursor())) p.setItemOnCursor(null);
+    }
+
+    private boolean isGameItem(ItemStack it) {
+        return it != null && it.hasItemMeta() && it.getItemMeta().getPersistentDataContainer().has(tagKey, org.bukkit.persistence.PersistentDataType.BYTE);
     }
 
     /** vrátí inventář a režim; teleport = vrátit i na původní místo */
@@ -121,9 +130,9 @@ public final class WylSpleef extends JavaPlugin implements Listener, TabComplete
         File f = pendingFile(p.getUniqueId());
         if (!f.exists()) return;
         YamlConfiguration y = YamlConfiguration.loadConfiguration(f);
-        p.getInventory().clear();
+        removeGameItems(p);
         List<?> inv = y.getList("inv");
-        if (inv != null) {
+        if (inv != null) {   // starý formát zálohy (verze 1.0–1.2 inventář mazala) – vrátit
             ItemStack[] arr = new ItemStack[p.getInventory().getSize()];
             for (int i = 0; i < Math.min(arr.length, inv.size()); i++) arr[i] = inv.get(i) instanceof ItemStack it ? it : null;
             p.getInventory().setContents(arr);
@@ -217,12 +226,15 @@ public final class WylSpleef extends JavaPlugin implements Listener, TabComplete
             p.setAllowFlight(false); p.setFlying(false);
             p.setFoodLevel(20); p.setSaturation(20f);
             p.setHealth(Objects.requireNonNull(p.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH)).getValue());
-            p.getInventory().clear();
+            removeGameItems(p);
             if (getConfig().getBoolean("give-shovel", true)) {
                 ItemStack sh = tagged(Material.DIAMOND_SHOVEL, "&b&lSpleef lopata");
                 ItemMeta m = sh.getItemMeta(); m.addEnchant(Enchantment.EFFICIENCY, 5, true); sh.setItemMeta(m);
-                p.getInventory().setItem(0, sh);
-                p.getInventory().setHeldItemSlot(0);
+                int slot = p.getInventory().firstEmpty();
+                if (slot >= 0) {
+                    p.getInventory().setItem(slot, sh);
+                    if (slot < 9) p.getInventory().setHeldItemSlot(slot);
+                } else send(p, "&eMáš plný inventář, lopatu ti nemám kam dát – sníh ale rozbiješ i rukou na jedno kliknutí.");
             }
             g.alive.add(p.getUniqueId());
             g.frozen.put(p.getUniqueId(), s);
@@ -261,7 +273,7 @@ public final class WylSpleef extends JavaPlugin implements Listener, TabComplete
     void eliminate(Game g, Player p, String why) {
         if (!g.alive.remove(p.getUniqueId())) return;
         g.frozen.remove(p.getUniqueId());
-        p.getInventory().clear();
+        removeGameItems(p);
         p.setFallDistance(0);
         p.setGameMode(GameMode.ADVENTURE);
         p.teleport(g.arena.lobby);
@@ -436,7 +448,7 @@ public final class WylSpleef extends JavaPlugin implements Listener, TabComplete
         b.setType(Material.AIR, false);
         p.playSound(b.getLocation(), Sound.BLOCK_SNOW_BREAK, 0.8f, 1.2f);
         if (getConfig().getBoolean("snowball-per-block", true)) {
-            ItemStack sb = new ItemStack(Material.SNOWBALL);
+            ItemStack sb = tagged(Material.SNOWBALL, "&f&lSpleef koule");
             p.getInventory().addItem(sb);
         }
     }
