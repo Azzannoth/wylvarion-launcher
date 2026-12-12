@@ -17,6 +17,8 @@ snowball-knockback: 0.9
 death-depth: 2
 # Max. délka hry v sekundách (0 = bez limitu); po vypršení vyhraje ten, kdo je nejvýš/přežil
 max-seconds: 600
+# Po konci hry se všichni přenesou tímhle příkazem (provede ho hráč sám, bez lomítka). Prázdné = zůstanou v lobby.
+end-command: 'spawn'
 # Příkazy pro vítěze (%player% = jméno, %arena% = aréna)
 winner-commands:
   - 'eco give %player% 500'

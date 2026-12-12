@@ -318,7 +318,7 @@ public final class WylSpleef extends JavaPlugin implements Listener, TabComplete
             byPlayer.remove(u);
             if (p == null) continue;
             restore(p, false);
-            p.teleport(g.arena.lobby);
+            toSpawn(p, g.arena);
             send(p, "&7Kolo skončilo, plocha je obnovená. &8(/spleef join " + g.arena.id + " = hrát znovu)");
         }
         games.remove(g.arena.id);
@@ -330,10 +330,21 @@ public final class WylSpleef extends JavaPlugin implements Listener, TabComplete
         for (UUID u : new ArrayList<>(g.players)) {
             Player p = Bukkit.getPlayer(u);
             byPlayer.remove(u);
-            if (p != null) { restore(p, false); if (g.arena.lobby != null) p.teleport(g.arena.lobby); }
+            if (p != null) { restore(p, false); toSpawn(p, g.arena); }
         }
         g.arena.restore();
         games.remove(g.arena.id);
+    }
+
+    /** po konci hry: příkaz z configu za hráče (výchozí /spawn), jinak lobby */
+    private void toSpawn(Player p, Arena a) {
+        String c = getConfig().getString("end-command", "spawn");
+        if (c != null && !c.isBlank()) {
+            boolean ok = false;
+            try { ok = p.performCommand(c.replace("%player%", p.getName()).replaceFirst("^/", "")); } catch (Exception ignored) { }
+            if (ok) return;
+        }
+        if (a.lobby != null) p.teleport(a.lobby);
     }
 
     private void firework(Location l) {
