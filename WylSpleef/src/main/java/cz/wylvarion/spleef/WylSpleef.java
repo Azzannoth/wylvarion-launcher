@@ -113,6 +113,28 @@ public final class WylSpleef extends JavaPlugin implements Listener, TabComplete
         p.setFireTicks(0);
     }
 
+    private static ItemStack[] cloneAll(ItemStack[] in) {
+        ItemStack[] out = new ItemStack[in.length];
+        for (int i = 0; i < in.length; i++) out[i] = in[i] == null ? null : in[i].clone();
+        return out;
+    }
+
+    /**
+     * Multiverse-Inventories při přesunu do světa arény přepne inventář na inventář toho světa.
+     * Hráč má ale mít ve spleefu svůj vlastní – vrátíme mu ho a inventář světa arény si schováme,
+     * před odchodem z arény ho zase vrátíme (MVI ho tak uloží beze změny a hráči se načte jeho původní).
+     */
+    private void carryInventory(Player p, ItemStack[] own) {
+        ItemStack[] now = p.getInventory().getContents();
+        if (Arrays.equals(now, own)) return;   // stejná skupina světů – nic se nepřeplo
+        File f = pendingFile(p.getUniqueId());
+        YamlConfiguration y = YamlConfiguration.loadConfiguration(f);
+        y.set("carry", true);
+        y.set("world-inv", Arrays.asList(cloneAll(now)));
+        try { y.save(f); } catch (Exception e) { getLogger().severe("záloha inventáře světa: " + e); return; }
+        p.getInventory().setContents(own);
+    }
+
     /** odebere jen věci, které dal spleef (lopata, sněhové koule) – na nic jiného v inventáři nesahá */
     private void removeGameItems(Player p) {
         var inv = p.getInventory();
@@ -131,6 +153,13 @@ public final class WylSpleef extends JavaPlugin implements Listener, TabComplete
         if (!f.exists()) return;
         YamlConfiguration y = YamlConfiguration.loadConfiguration(f);
         removeGameItems(p);
+        if (y.getBoolean("carry")) {   // vrátit inventář světa arény, než hráč odejde (jeho vlastní mu načte MVI)
+            List<?> wi = y.getList("world-inv");
+            ItemStack[] arr = new ItemStack[p.getInventory().getContents().length];
+            if (wi != null) for (int i = 0; i < Math.min(arr.length, wi.size()); i++) arr[i] = wi.get(i) instanceof ItemStack it ? it : null;
+            p.getInventory().setContents(arr);
+            teleportBack = true;   // musí opustit svět arény, jinak by mu zůstal inventář světa
+        }
         List<?> inv = y.getList("inv");
         if (inv != null) {   // starý formát zálohy (verze 1.0–1.2 inventář mazala) – vrátit
             ItemStack[] arr = new ItemStack[p.getInventory().getSize()];
@@ -178,9 +207,11 @@ public final class WylSpleef extends JavaPlugin implements Listener, TabComplete
         Game g = games.computeIfAbsent(a.id, k -> new Game(a));
         if (g.state != State.WAITING) { send(p, "&cHra už běží – počkej na další kolo."); return; }
         backup(p);
+        ItemStack[] own = cloneAll(p.getInventory().getContents());
         p.setGameMode(GameMode.SURVIVAL);
         p.setAllowFlight(false); p.setFlying(false);
         p.teleport(a.lobby);
+        carryInventory(p, own);
         g.players.add(p.getUniqueId());
         byPlayer.put(p.getUniqueId(), g);
         toGame(g, "&e" + p.getName() + " &7se připojil &8(" + g.players.size() + ")");
@@ -515,6 +546,17 @@ public final class WylSpleef extends JavaPlugin implements Listener, TabComplete
             e.setTo(back);
         }
     }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onOpen(org.bukkit.event.inventory.InventoryOpenEvent e) {
+        if (e.getPlayer() instanceof Player p && byPlayer.containsKey(p.getUniqueId())) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onInteractEntity(PlayerInteractEntityEvent e) { if (byPlayer.containsKey(e.getPlayer().getUniqueId())) e.setCancelled(true); }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onArmorStand(org.bukkit.event.player.PlayerArmorStandManipulateEvent e) { if (byPlayer.containsKey(e.getPlayer().getUniqueId())) e.setCancelled(true); }
 
     @EventHandler(ignoreCancelled = true)
     public void onDrop(PlayerDropItemEvent e) { if (byPlayer.containsKey(e.getPlayer().getUniqueId())) e.setCancelled(true); }
