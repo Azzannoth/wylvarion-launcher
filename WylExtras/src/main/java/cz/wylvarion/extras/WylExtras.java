@@ -43,6 +43,7 @@ public final class WylExtras extends JavaPlugin implements Listener {
     private AirFly airFly;
     private KeyCraft keyCraft;
     private WebRemind webRemind;
+    private VoteRemind voteRemind;
     private DiscordEvents discordEvents;
     private Compat compat;
 
@@ -67,6 +68,8 @@ public final class WylExtras extends JavaPlugin implements Listener {
         setFix.start();
         webRemind = new WebRemind(this);
         webRemind.start();
+        voteRemind = new VoteRemind(this);
+        voteRemind.start();
         discordEvents = new DiscordEvents(this);
         discordEvents.start();
         compat = new Compat(this);
@@ -93,6 +96,7 @@ public final class WylExtras extends JavaPlugin implements Listener {
         if (airFly != null) airFly.save();
         if (keyCraft != null) keyCraft.unload();
         if (webRemind != null) webRemind.stop();
+        if (voteRemind != null) voteRemind.stop();
         if (discordEvents != null) discordEvents.stop();
         if (compat != null) compat.stop();
         if (boss != null) boss.shutdown();
@@ -312,7 +316,7 @@ public final class WylExtras extends JavaPlugin implements Listener {
                     return true;
                 }
                 if (a.length >= 1 && a[0].equalsIgnoreCase("reload")) {
-                    reloadConfig(); loadWeb(); boss.reload(); webDirty = true; spawners.boostLoaded(); setFix.load(); keyCraft.load(); webRemind.start(); discordEvents.start(); compat.start();
+                    reloadConfig(); loadWeb(); boss.reload(); webDirty = true; spawners.boostLoaded(); setFix.load(); keyCraft.load(); webRemind.start(); voteRemind.start(); discordEvents.start(); compat.start();
                     s.sendMessage(msg("<green>WylExtras config načten."));
                     return true;
                 }

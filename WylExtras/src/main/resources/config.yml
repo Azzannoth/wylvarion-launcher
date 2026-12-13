@@ -137,6 +137,12 @@ web-remind:
     minutes: 30
     url: "https://wylvarion.cz/#akce"
 
+# Připomínka hlasování (kdo nehlasoval aspoň X hodin, tomu to každých N minut připomene)
+vote-remind:
+  enabled: true
+  hours: 2
+  minutes: 10
+
 # Eventy z webu → Discord „Události“ (token bota se bere z DiscordSRV, nikam se nekopíruje)
 discord-events:
   enabled: true
