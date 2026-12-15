@@ -14,7 +14,7 @@
   --v2-grad:linear-gradient(135deg,#5fb8ff 0%,#8b5cf6 55%,#b45cf6 100%);
   --v2-shadow:0 30px 60px -30px rgba(0,0,0,.9);
 }
-html,body{background:var(--ink)!important}
+html,body{background:var(--ink)!important;overflow-x:clip}
 body{color:var(--parchment);font-family:'Manrope',system-ui,sans-serif}
 
 /* pozadí: klidnější, bez mřížky */
@@ -25,10 +25,11 @@ body{color:var(--parchment);font-family:'Manrope',system-ui,sans-serif}
 header.nav{background:rgba(11,10,20,.72)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
   border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important;
   left:0!important;right:0!important;top:0!important;margin:0!important;width:100%!important;max-width:none!important}
-header.nav .nav-inner{max-width:var(--maxw);margin:0 auto;min-height:72px}
+header.nav .nav-inner{max-width:var(--maxw)!important;margin:0 auto!important;min-height:72px;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important;padding:0 28px!important}
 header.nav .brand{font-family:'Cinzel',serif!important;font-weight:900;letter-spacing:.08em}
 header.nav .nav-links a,header.nav .nav-links button{font-weight:700;color:var(--v2-muted)}
 header.nav .nav-links a:hover,header.nav .nav-links button:hover{color:var(--parchment)}
+header.nav .nav-link.is-active{color:#fff!important;-webkit-text-fill-color:#fff!important;background:rgba(139,92,246,.2)!important;box-shadow:none!important;border-radius:10px!important}
 
 /* ---------- TLAČÍTKA ---------- */
 .btn{border-radius:12px!important;font-weight:800!important;letter-spacing:0!important}
@@ -68,6 +69,9 @@ header.nav .nav-links a:hover,header.nav .nav-links button:hover{color:var(--par
 .hero-v2 .sp-copy{border-radius:10px!important;background:var(--v2-grad)!important;color:#fff!important;border:0!important}
 .hero-v2 .hero-discord-cta{grid-row:6;justify-content:flex-start!important;margin:0!important}
 
+/* ---------- ODSAZENÍ SEKCÍ ---------- */
+.home-section.wrap,.wrap{padding-left:28px!important;padding-right:28px!important}
+
 /* ---------- STATISTIKY ---------- */
 .stats-section{position:relative;z-index:2;margin-top:-60px!important}
 .stats-strip{background:var(--v2-card)!important;border:1px solid var(--line)!important;border-radius:var(--radius)!important;box-shadow:var(--v2-shadow)!important;overflow:hidden}
@@ -86,6 +90,8 @@ footer{border-top:1px solid var(--line)!important;background:transparent!importa
 
 /* ---------- MOBIL ---------- */
 @media (max-width:820px){
+  .home-section.wrap,.wrap{padding-left:18px!important;padding-right:18px!important}
+  header.nav .nav-inner{padding:0 14px!important;min-height:62px}
   .hero-v2 .hero-inner-centered{grid-template-columns:1fr;padding:110px 18px 90px!important;min-height:0}
   .hero-v2 .hero-emblem{grid-column:1!important;grid-row:1;justify-self:center;margin-bottom:10px!important}
   .hero-v2 .hero-logo-crest{width:180px!important}
