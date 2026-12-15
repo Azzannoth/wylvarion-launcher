@@ -33,6 +33,7 @@ public class WylUtils extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(blocker, this);
         Bukkit.getPluginManager().registerEvents(motd, this);
         Bukkit.getPluginManager().registerEvents(frames, this);
+        Bukkit.getPluginManager().registerEvents(new PetSpawnFix(), this);
         // hráčům, kteří už jsou online, pošli nový seznam příkazů (tab)
         for (Player p : Bukkit.getOnlinePlayers()) p.updateCommands();
         getLogger().info("WylUtils zapnut: command blocker (" + blocker.summary() + "), MOTD (" + motd.count() + "), rámečky.");
