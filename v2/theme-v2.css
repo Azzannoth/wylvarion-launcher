@@ -1,0 +1,95 @@
+/* =====================================================================
+   Wylvarion – nový vzhled (v2). Načítá se jen s ?novy=1 / cookie wyl_theme=v2
+   Vrstva nad site.css + community.css – mění vzhled, ne funkce.
+   ===================================================================== */
+:root{
+  --ink:#0b0a14; --ink-deep:#07060e; --stone:#151227; --stone-2:#1b1733;
+  --line:rgba(167,139,250,.15);
+  --moss:#8b5cf6; --moss-dim:#7c3aed; --moonlight:#5fb8ff; --violet:#a78bfa; --violet-dim:#7c3aed;
+  --gold:#f5b945; --ember:#f5b945; --gem:#5fb8ff;
+  --parchment:#ece9f7; --parchment-dim:#a29dbd;
+  --font-display:'Cinzel','Manrope',serif;
+  --radius:16px; --maxw:1200px;
+  --v2-card:#151227; --v2-card2:#1b1733; --v2-muted:#a29dbd; --v2-dim:#6f6a8c;
+  --v2-grad:linear-gradient(135deg,#5fb8ff 0%,#8b5cf6 55%,#b45cf6 100%);
+  --v2-shadow:0 30px 60px -30px rgba(0,0,0,.9);
+}
+html,body{background:var(--ink)!important}
+body{color:var(--parchment);font-family:'Manrope',system-ui,sans-serif}
+
+/* pozadí: klidnější, bez mřížky */
+.bg-fx .bg-grid{display:none}
+.bg-fx .aurora{opacity:.35;filter:blur(120px)}
+
+/* ---------- NAVIGACE ---------- */
+header.nav{background:rgba(11,10,20,.72)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important;
+  left:0!important;right:0!important;top:0!important;margin:0!important;width:100%!important;max-width:none!important}
+header.nav .nav-inner{max-width:var(--maxw);margin:0 auto;min-height:72px}
+header.nav .brand{font-family:'Cinzel',serif!important;font-weight:900;letter-spacing:.08em}
+header.nav .nav-links a,header.nav .nav-links button{font-weight:700;color:var(--v2-muted)}
+header.nav .nav-links a:hover,header.nav .nav-links button:hover{color:var(--parchment)}
+
+/* ---------- TLAČÍTKA ---------- */
+.btn{border-radius:12px!important;font-weight:800!important;letter-spacing:0!important}
+.btn-primary{background:var(--v2-grad)!important;color:#fff!important;border:0!important;box-shadow:0 10px 30px -10px rgba(139,92,246,.7)!important}
+.btn-ghost{background:rgba(255,255,255,.04)!important;border:1px solid var(--line)!important;color:var(--parchment)!important}
+.btn-gold,.nav-cta .btn-shop,.nav-cta .shop-btn{background:linear-gradient(135deg,#f8cf6a,#e89a2b)!important;color:#241405!important;border:0!important}
+
+/* ---------- NADPISY SEKCÍ ---------- */
+.eyebrow{font-family:'Manrope',sans-serif!important;font-size:12px!important;font-weight:800!important;letter-spacing:.18em!important;text-transform:uppercase;color:var(--violet)!important}
+.home-head h2,.panel h2,.section-title,.page-head h2{font-family:'Cinzel',serif!important;font-weight:900!important;letter-spacing:.01em!important}
+.home-head h2{font-size:clamp(28px,3.2vw,38px)!important}
+
+/* ---------- ÚVODNÍ BLOK ---------- */
+.hero-v2{position:relative;overflow:hidden;border-bottom:1px solid var(--line);min-height:auto!important;padding:0!important}
+.hero-v2 .hero-bg-fx{position:absolute;inset:0;background:url(/assets/img/v2-hero.webp) center 30%/cover!important;opacity:.55!important;filter:none!important;animation:none!important}
+.hero-v2 .hero-bg-fx::before,.hero-v2 .hero-bg-fx::after{display:none!important}
+.hero-v2::after{content:"";position:absolute;inset:0;pointer-events:none;background:
+  linear-gradient(90deg,var(--ink) 0%,rgba(11,10,20,.93) 36%,rgba(11,10,20,.35) 72%,rgba(11,10,20,.55) 100%),
+  linear-gradient(0deg,var(--ink) 0%,rgba(11,10,20,0) 42%)}
+.hero-v2 .hero-inner-centered{position:relative;z-index:1;max-width:var(--maxw)!important;margin:0 auto!important;
+  display:grid!important;grid-template-columns:1.1fr .9fr;column-gap:40px;align-items:center;justify-items:start;
+  text-align:left!important;padding:150px 28px 110px!important;min-height:680px}
+.hero-v2 .hero-inner-centered>*{grid-column:1;margin-left:0!important;margin-right:0!important}
+.hero-v2 .hero-emblem{grid-column:2!important;grid-row:1 / span 7;justify-self:end;margin:0!important}
+.hero-v2 .hero-logo-crest{width:min(400px,32vw)!important;height:auto!important;filter:drop-shadow(0 30px 60px rgba(139,92,246,.55))!important;animation:none!important}
+.hero-v2 .hero-tagline-big{order:0;grid-row:1;font-family:'Manrope',sans-serif!important;font-size:12.5px!important;font-weight:800!important;
+  letter-spacing:.18em!important;color:var(--violet)!important;margin:0 0 14px!important;text-shadow:none!important}
+.hero-v2 .hero-title-big{grid-row:2;font-family:'Cinzel',serif!important;font-weight:900!important;font-size:clamp(46px,6vw,82px)!important;
+  line-height:1!important;letter-spacing:.04em!important;margin:0 0 20px!important;
+  background:linear-gradient(180deg,#fff 30%,#b9a6ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent!important;text-shadow:none!important;filter:drop-shadow(0 6px 30px rgba(139,92,246,.35))}
+.hero-v2 .hero-lead{grid-row:3;font-size:18px!important;color:#cfcae6!important;max-width:540px!important;margin:0 0 22px!important;text-align:left!important}
+.hero-v2 .hero-genre-tags{grid-row:4;justify-content:flex-start!important;margin:0 0 28px!important}
+.hero-v2 .genre-tag{font-size:12.5px!important;font-weight:700!important;color:#d7d1f2!important;padding:6px 12px!important;border-radius:999px!important;
+  background:rgba(139,92,246,.12)!important;border:1px solid rgba(139,92,246,.28)!important}
+.hero-v2 .status-pill{grid-row:5;background:rgba(21,18,39,.88)!important;border:1px solid var(--line)!important;border-radius:14px!important;padding:10px 10px 10px 18px!important;margin:0 0 16px!important;box-shadow:none!important}
+.hero-v2 .status-pill .mono{font-size:18px!important;font-weight:800!important}
+.hero-v2 .sp-copy{border-radius:10px!important;background:var(--v2-grad)!important;color:#fff!important;border:0!important}
+.hero-v2 .hero-discord-cta{grid-row:6;justify-content:flex-start!important;margin:0!important}
+
+/* ---------- STATISTIKY ---------- */
+.stats-section{position:relative;z-index:2;margin-top:-60px!important}
+.stats-strip{background:var(--v2-card)!important;border:1px solid var(--line)!important;border-radius:var(--radius)!important;box-shadow:var(--v2-shadow)!important;overflow:hidden}
+.stats-strip>*{border-color:var(--line)!important}
+.stats-strip b,.stats-strip strong,.stats-strip .num,.stats-strip [class*=num]{font-family:'Manrope',sans-serif!important;font-weight:800!important}
+
+/* ---------- KARTY ---------- */
+.news-card,.wk-card,.step-card,.card,.hs-timer,.mc-serverlist,.feature-card,.shop-card,.team-card,.event-card,.ev-card,.rule-card,.faq-item,.glass{
+  background:linear-gradient(180deg,var(--v2-card2),var(--v2-card))!important;border:1px solid var(--line)!important;border-radius:var(--radius)!important;box-shadow:none!important}
+.news-card:hover,.wk-card:hover,.step-card:hover{border-color:rgba(167,139,250,.35)!important;transform:translateY(-2px)}
+.news-card h3,.wk-card h3,.step-card h3{font-family:'Manrope',sans-serif!important;font-weight:800!important}
+.news-card p,.wk-card p,.step-card p{color:var(--v2-muted)!important}
+
+/* ---------- PATIČKA ---------- */
+footer{border-top:1px solid var(--line)!important;background:transparent!important}
+
+/* ---------- MOBIL ---------- */
+@media (max-width:820px){
+  .hero-v2 .hero-inner-centered{grid-template-columns:1fr;padding:110px 18px 90px!important;min-height:0}
+  .hero-v2 .hero-emblem{grid-column:1!important;grid-row:1;justify-self:center;margin-bottom:10px!important}
+  .hero-v2 .hero-logo-crest{width:180px!important}
+  .hero-v2 .hero-tagline-big{grid-row:2}.hero-v2 .hero-title-big{grid-row:3}.hero-v2 .hero-lead{grid-row:4;font-size:16px!important}
+  .hero-v2 .hero-genre-tags{grid-row:5}.hero-v2 .status-pill{grid-row:6}.hero-v2 .hero-discord-cta{grid-row:7;flex-wrap:wrap}
+  .hero-v2::after{background:linear-gradient(0deg,var(--ink) 0%,rgba(11,10,20,.75) 60%,rgba(11,10,20,.55) 100%)}
+}
