@@ -1,0 +1,554 @@
+# WylPetBattle – schopnosti petů podle rodiny (jako ve WoW).
+# Každý pet má 4 schopnosti: slot 1 a 3 mají dvě varianty (pet dostane jednu podle druhu), slot 2 a 4 jednu.
+# kind: MELEE (doběhne k soupeři) / RANGED (střela) / SELF (na sebe)
+# power = síla, cooldown = kolik kol se nedá znovu použít, accuracy = přesnost v %
+# efekty: hits, first, dot {rounds, power}, heal (% života), shield {rounds, percent}, stun (% šance),
+#         buff {rounds, percent}, weaken {rounds, percent}, drain (% poškození jako život), recoil (%), execute-below (% života)
+families:
+  HUMANOID:
+    '1':
+      uder:
+        name: 'Úder'
+        desc: 'Pořádná rána pěstí nebo zbraní.'
+        kind: MELEE
+        power: 20
+        cooldown: 0
+        accuracy: 100
+      dvojity_uder:
+        name: 'Dvojitý úder'
+        desc: 'Dvě rychlé rány po sobě.'
+        kind: MELEE
+        power: 11
+        cooldown: 0
+        accuracy: 100
+        hits: 2
+    '2':
+      obranny_postoj:
+        name: 'Obranný postoj'
+        desc: 'Na 2 kola dostává o 50 % menší poškození.'
+        kind: SELF
+        power: 0
+        cooldown: 3
+        accuracy: 100
+        shield:
+          rounds: 2
+          percent: 50
+    '3':
+      valecny_pokrik:
+        name: 'Válečný pokřik'
+        desc: 'Na 2 kola dává o 50 % větší poškození.'
+        kind: SELF
+        power: 0
+        cooldown: 3
+        accuracy: 100
+        buff:
+          rounds: 2
+          percent: 50
+      rozseknuti:
+        name: 'Rozseknutí'
+        desc: 'Zásah a krvácení na 2 kola.'
+        kind: MELEE
+        power: 22
+        cooldown: 3
+        accuracy: 90
+        dot:
+          rounds: 2
+          power: 7
+    '4':
+      drtiva_rana:
+        name: 'Drtivá rána'
+        desc: 'Silný úder, 50% šance soupeře omráčit.'
+        kind: MELEE
+        power: 44
+        cooldown: 4
+        accuracy: 85
+        stun: 50
+  DRAK:
+    '1':
+      dragi_dech:
+        name: 'Dračí dech'
+        desc: 'Proud ohně.'
+        kind: RANGED
+        power: 20
+        cooldown: 0
+        accuracy: 100
+      ocasni_uder:
+        name: 'Ocasní úder'
+        desc: 'Švihnutí mocným ocasem.'
+        kind: MELEE
+        power: 23
+        cooldown: 0
+        accuracy: 90
+    '2':
+      supinaty_stit:
+        name: 'Šupinatý štít'
+        desc: 'Na 2 kola o 40 % menší poškození.'
+        kind: SELF
+        power: 0
+        cooldown: 3
+        accuracy: 100
+        shield:
+          rounds: 2
+          percent: 40
+    '3':
+      horici_spary:
+        name: 'Hořící spáry'
+        desc: 'Zásah a hoření na 3 kola.'
+        kind: MELEE
+        power: 15
+        cooldown: 3
+        accuracy: 100
+        dot:
+          rounds: 3
+          power: 8
+      dragi_hnev:
+        name: 'Dračí hněv'
+        desc: 'Na 3 kola o 40 % větší poškození.'
+        kind: SELF
+        power: 0
+        cooldown: 4
+        accuracy: 100
+        buff:
+          rounds: 3
+          percent: 40
+    '4':
+      pekelny_plamen:
+        name: 'Pekelný plamen'
+        desc: 'Ničivý oheň z hlubin.'
+        kind: RANGED
+        power: 50
+        cooldown: 5
+        accuracy: 90
+  LETAJICI:
+    '1':
+      klovnuti:
+        name: 'Klovnutí'
+        desc: 'Ostrý zobák.'
+        kind: MELEE
+        power: 20
+        cooldown: 0
+        accuracy: 100
+      poryv_vetru:
+        name: 'Poryv větru'
+        desc: 'Útočí vždy první.'
+        kind: RANGED
+        power: 17
+        cooldown: 0
+        accuracy: 100
+        first: true
+    '2':
+      vzlet:
+        name: 'Vzlet'
+        desc: 'Vzlétne – příští kolo se mu nic nestane.'
+        kind: SELF
+        power: 0
+        cooldown: 4
+        accuracy: 100
+        shield:
+          rounds: 1
+          percent: 100
+    '3':
+      stremhlavy_utok:
+        name: 'Střemhlavý útok'
+        desc: 'Prudký útok z výšky.'
+        kind: MELEE
+        power: 34
+        cooldown: 3
+        accuracy: 90
+      vichrice:
+        name: 'Vichřice'
+        desc: 'Tři nárazy větru.'
+        kind: RANGED
+        power: 12
+        cooldown: 3
+        accuracy: 100
+        hits: 3
+    '4':
+      bourkovy_let:
+        name: 'Bouřkový let'
+        desc: 'Blesky, 30% šance omráčit.'
+        kind: RANGED
+        power: 40
+        cooldown: 4
+        accuracy: 95
+        stun: 30
+  NEMRTVY:
+    '1':
+      kousnuti_smrti:
+        name: 'Kousnutí smrti'
+        desc: 'Vrátí 25 % způsobeného poškození jako život.'
+        kind: MELEE
+        power: 20
+        cooldown: 0
+        accuracy: 100
+        drain: 25
+      stinovy_sip:
+        name: 'Stínový šíp'
+        desc: 'Šíp ze stínů.'
+        kind: RANGED
+        power: 22
+        cooldown: 0
+        accuracy: 90
+    '2':
+      prokleti:
+        name: 'Prokletí'
+        desc: 'Soupeř 3 kola dostává o 25 % víc poškození.'
+        kind: RANGED
+        power: 0
+        cooldown: 3
+        accuracy: 100
+        weaken:
+          rounds: 3
+          percent: 25
+    '3':
+      mor:
+        name: 'Mor'
+        desc: 'Nákaza na 4 kola.'
+        kind: RANGED
+        power: 10
+        cooldown: 3
+        accuracy: 100
+        dot:
+          rounds: 4
+          power: 9
+      vysati_duse:
+        name: 'Vysátí duše'
+        desc: 'Vrátí 50 % poškození jako život.'
+        kind: RANGED
+        power: 27
+        cooldown: 3
+        accuracy: 100
+        drain: 50
+    '4':
+      zenec_dusi:
+        name: 'Žnec duší'
+        desc: 'Dvojnásobné poškození, když má soupeř pod 30 % života.'
+        kind: MELEE
+        power: 42
+        cooldown: 5
+        accuracy: 90
+        execute-below: 30
+  ZVIRATKO:
+    '1':
+      skrabnuti:
+        name: 'Škrábnutí'
+        desc: 'Drápky do toho!'
+        kind: MELEE
+        power: 20
+        cooldown: 0
+        accuracy: 100
+      rychly_skok:
+        name: 'Rychlý skok'
+        desc: 'Útočí vždy první.'
+        kind: MELEE
+        power: 16
+        cooldown: 0
+        accuracy: 100
+        first: true
+    '2':
+      schovani:
+        name: 'Schování'
+        desc: 'Schová se – příští kolo se mu nic nestane.'
+        kind: SELF
+        power: 0
+        cooldown: 4
+        accuracy: 100
+        shield:
+          rounds: 1
+          percent: 100
+    '3':
+      oddech:
+        name: 'Ozdravný oddech'
+        desc: 'Vyléčí 30 % života.'
+        kind: SELF
+        power: 0
+        cooldown: 3
+        accuracy: 100
+        heal: 30
+      hryzani:
+        name: 'Hryzání'
+        desc: 'Tři kousnutí za sebou.'
+        kind: MELEE
+        power: 10
+        cooldown: 3
+        accuracy: 100
+        hits: 3
+    '4':
+      zurivy_napor:
+        name: 'Zuřivý nápor'
+        desc: 'Plnou silou vpřed, 25% šance omráčit.'
+        kind: MELEE
+        power: 40
+        cooldown: 4
+        accuracy: 90
+        stun: 25
+  MAGICKY:
+    '1':
+      arkanni_strela:
+        name: 'Arkánní střela'
+        desc: 'Střela čisté magie.'
+        kind: RANGED
+        power: 20
+        cooldown: 0
+        accuracy: 100
+      magicky_vyboj:
+        name: 'Magický výboj'
+        desc: 'Silný, ale méně přesný.'
+        kind: RANGED
+        power: 25
+        cooldown: 0
+        accuracy: 85
+    '2':
+      magicky_stit:
+        name: 'Magický štít'
+        desc: 'Na 2 kola o 50 % menší poškození.'
+        kind: SELF
+        power: 0
+        cooldown: 3
+        accuracy: 100
+        shield:
+          rounds: 2
+          percent: 50
+    '3':
+      okouzleni:
+        name: 'Okouzlení'
+        desc: 'Soupeř příští tah nic neudělá.'
+        kind: RANGED
+        power: 0
+        cooldown: 5
+        accuracy: 90
+        stun: 100
+      zrcadlo_many:
+        name: 'Zrcadlo many'
+        desc: 'Soupeř 3 kola dostává o 30 % víc poškození.'
+        kind: RANGED
+        power: 0
+        cooldown: 3
+        accuracy: 100
+        weaken:
+          rounds: 3
+          percent: 30
+    '4':
+      arkanni_exploze:
+        name: 'Arkánní exploze'
+        desc: 'Výbuch magické energie.'
+        kind: RANGED
+        power: 50
+        cooldown: 5
+        accuracy: 90
+  ELEMENTAL:
+    '1':
+      ohniva_koule:
+        name: 'Ohnivá koule'
+        desc: 'Koule ohně.'
+        kind: RANGED
+        power: 20
+        cooldown: 0
+        accuracy: 100
+      ledovy_hrot:
+        name: 'Ledový hrot'
+        desc: 'Ostrý led.'
+        kind: RANGED
+        power: 22
+        cooldown: 0
+        accuracy: 95
+    '2':
+      kamenna_kuze:
+        name: 'Kamenná kůže'
+        desc: 'Na 2 kola o 50 % menší poškození.'
+        kind: SELF
+        power: 0
+        cooldown: 3
+        accuracy: 100
+        shield:
+          rounds: 2
+          percent: 50
+    '3':
+      spalujici_zar:
+        name: 'Spalující žár'
+        desc: 'Hoření na 3 kola.'
+        kind: RANGED
+        power: 13
+        cooldown: 3
+        accuracy: 100
+        dot:
+          rounds: 3
+          power: 10
+      obnova_prirody:
+        name: 'Obnova přírody'
+        desc: 'Vyléčí 35 % života.'
+        kind: SELF
+        power: 0
+        cooldown: 4
+        accuracy: 100
+        heal: 35
+    '4':
+      zivelna_boure:
+        name: 'Živelná bouře'
+        desc: 'Oheň, led i blesky najednou.'
+        kind: RANGED
+        power: 48
+        cooldown: 5
+        accuracy: 90
+  SELMA:
+    '1':
+      kousnuti:
+        name: 'Kousnutí'
+        desc: 'Silné čelisti.'
+        kind: MELEE
+        power: 21
+        cooldown: 0
+        accuracy: 95
+      drapnuti:
+        name: 'Drápnutí'
+        desc: 'Ostré drápy.'
+        kind: MELEE
+        power: 20
+        cooldown: 0
+        accuracy: 100
+    '2':
+      rev:
+        name: 'Řev'
+        desc: 'Na 2 kola o 50 % větší poškození.'
+        kind: SELF
+        power: 0
+        cooldown: 3
+        accuracy: 100
+        buff:
+          rounds: 2
+          percent: 50
+    '3':
+      roztrhani:
+        name: 'Roztrhání'
+        desc: 'Zásah a krvácení na 3 kola.'
+        kind: MELEE
+        power: 15
+        cooldown: 3
+        accuracy: 100
+        dot:
+          rounds: 3
+          power: 8
+      skok_na_korist:
+        name: 'Skok na kořist'
+        desc: 'Útočí vždy první.'
+        kind: MELEE
+        power: 30
+        cooldown: 3
+        accuracy: 95
+        first: true
+    '4':
+      zurive_radeni:
+        name: 'Zuřivé řádění'
+        desc: 'Čtyři rány v řadě.'
+        kind: MELEE
+        power: 13
+        cooldown: 4
+        accuracy: 100
+        hits: 4
+  VODNI:
+    '1':
+      vodni_tryskani:
+        name: 'Vodní tryskání'
+        desc: 'Proud vody.'
+        kind: RANGED
+        power: 20
+        cooldown: 0
+        accuracy: 100
+      ocasni_placnuti:
+        name: 'Ocasní plácnutí'
+        desc: 'Plácnutí ocasem.'
+        kind: MELEE
+        power: 23
+        cooldown: 0
+        accuracy: 90
+    '2':
+      uzdravujici_vlna:
+        name: 'Uzdravující vlna'
+        desc: 'Vyléčí 30 % života.'
+        kind: SELF
+        power: 0
+        cooldown: 3
+        accuracy: 100
+        heal: 30
+    '3':
+      bublinova_past:
+        name: 'Bublinová past'
+        desc: 'Soupeř příští tah nic neudělá.'
+        kind: RANGED
+        power: 0
+        cooldown: 5
+        accuracy: 90
+        stun: 100
+      vir:
+        name: 'Vír'
+        desc: 'Strhne soupeře do víru na 3 kola.'
+        kind: RANGED
+        power: 12
+        cooldown: 3
+        accuracy: 100
+        dot:
+          rounds: 3
+          power: 9
+    '4':
+      prilivova_vlna:
+        name: 'Přílivová vlna'
+        desc: 'Obrovská vlna.'
+        kind: RANGED
+        power: 48
+        cooldown: 5
+        accuracy: 90
+  MECHANICKY:
+    '1':
+      zap:
+        name: 'Zap'
+        desc: 'Elektrický výboj.'
+        kind: RANGED
+        power: 20
+        cooldown: 0
+        accuracy: 100
+      kovova_pest:
+        name: 'Kovová pěst'
+        desc: 'Ocelový úder.'
+        kind: MELEE
+        power: 23
+        cooldown: 0
+        accuracy: 95
+    '2':
+      ochranne_pole:
+        name: 'Ochranné pole'
+        desc: 'Na 2 kola o 50 % menší poškození.'
+        kind: SELF
+        power: 0
+        cooldown: 3
+        accuracy: 100
+        shield:
+          rounds: 2
+          percent: 50
+    '3':
+      opravny_protokol:
+        name: 'Opravný protokol'
+        desc: 'Vyléčí 30 % života.'
+        kind: SELF
+        power: 0
+        cooldown: 4
+        accuracy: 100
+        heal: 30
+      pretizeni:
+        name: 'Přetížení'
+        desc: 'Na 2 kola o 50 % větší poškození.'
+        kind: SELF
+        power: 0
+        cooldown: 3
+        accuracy: 100
+        buff:
+          rounds: 2
+          percent: 50
+    '4':
+      vybusna_naloz:
+        name: 'Výbušná nálož'
+        desc: 'Obří výbuch, 15 % poškození dostane i sám.'
+        kind: RANGED
+        power: 55
+        cooldown: 5
+        accuracy: 85
+        recoil: 15

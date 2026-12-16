@@ -1,0 +1,28 @@
+# ─────────────────────────────────────────────────────────
+#  WylPetBattle 2 – tahové souboje petů (jako ve WoW)
+# ─────────────────────────────────────────────────────────
+# Arénu nastavíš ve hře: /pb setarena <bod> (stoupni si na místo)
+#   pet1, pet2   – kde stojí peti (6–8 bloků od sebe)
+#   hrac1, hrac2 – odkud se hráči dívají (mimo boj)
+# Schopnosti: abilities.yml | rodiny petů: pets.yml | po úpravě /pb reload
+arena: {}
+
+battle:
+  turn-seconds: 20        # čas na výběr schopnosti v každém kole
+  max-rounds: 30          # pak rozhodne zbývající život
+  cooldown-seconds: 60    # pauza mezi souboji
+  crit-chance: 0.05       # šance na kritický zásah (×1,5)
+
+rewards:
+  max-per-day: 15         # kolik soubojů denně dává odměnu (proti farmení)
+  xp:                     # XP pro MCPets peta
+    win: 300
+    lose: 100
+    training-win: 120
+    training-lose: 40
+  winner-commands:
+    - "eco give {winner} 5000"
+  message: "&aZa výhru jsi dostal/a &e5 000 $&a!"
+  training-winner-commands:
+    - "eco give {winner} 1000"
+  training-message: "&aZa výhru v tréninku jsi dostal/a &e1 000 $&a!"

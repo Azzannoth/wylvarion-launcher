@@ -1,0 +1,16 @@
+name: WylPetBattle
+version: 2.0.0
+main: cz.wylvarion.petbattle.PetBattle
+api-version: '1.21'
+author: Wylvarion
+description: Tahové souboje petů ve stylu WoW (MCPets + MythicMobs)
+depend: [PlaceholderAPI]
+softdepend: [MCPets, MythicMobs]
+commands:
+  petbattle:
+    description: Souboj petů
+    aliases: [pb, petfight, petsouboj]
+permissions:
+  wylpetbattle.admin:
+    description: Nastavení arény a reload
+    default: op
