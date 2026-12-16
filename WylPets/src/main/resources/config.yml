@@ -30,6 +30,7 @@ hatchery:
   duplicate-text: '5 000 $ a 10 gemů'
 
 expedition:
+  pet-xp-per-hour: 150   # XP pro peta za kazdou hodinu vypravy
   max-active: 2          # +1 s oprávněním wylpets.slots.3
   # mazlíčci se berou automaticky z MCPets (ikona, název, oprávnění); síla podle pravidel (první shoda)
   tier-rules:

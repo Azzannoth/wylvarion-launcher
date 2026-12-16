@@ -48,6 +48,7 @@ public final class WylPets extends JavaPlugin implements Listener {
         Bukkit.getScheduler().runTaskLater(this, this::loadPets, 40L);
         // připomínka hotových vajec/výprav
         Bukkit.getScheduler().runTaskTimer(this, this::remind, 20L * 60, 20L * 300);
+        Bukkit.getScheduler().runTaskTimer(this, this::flushPetXp, 20L * 30, 20L * 20);
         web = new Web(this);
         Bukkit.getPluginManager().registerEvents(web, this);
         Bukkit.getScheduler().runTaskLater(this, web::start, 60L);
@@ -451,10 +452,68 @@ public final class WylPets extends JavaPlugin implements Listener {
         String b = "exp." + p.getUniqueId() + "." + k;
         int rolls = data.getInt(b + ".rolls", 1), hours = data.getInt(b + ".hours", 8);
         String pn = data.getString(b + ".name", k);
+        String pid = data.getString(b + ".id", "");
         data.set(b, null);
         save();
         if (web != null) web.dirty = true;
-        return loot(p, pn, rolls, hours);
+        List<String> got = loot(p, pn, rolls, hours);
+        int xp = hours * getConfig().getInt("expedition.pet-xp-per-hour", 150);
+        if (xp > 0 && !pid.isEmpty()) {
+            List<String> out = new ArrayList<>(got);
+            if (givePetXp(p.getUniqueId(), pid, xp)) {
+                msgE(p, "<white>" + pn + " získal z výpravy <#7CFC9A>+" + xp + " XP</#7CFC9A>.");
+            } else {
+                String pb = "petxp." + p.getUniqueId() + "." + key(pid);
+                data.set(pb + ".id", pid);
+                data.set(pb + ".name", pn);
+                data.set(pb + ".xp", data.getInt(pb + ".xp", 0) + xp);
+                save();
+                msgE(p, "<white>" + pn + " získal z výpravy <#7CFC9A>+" + xp + " XP</#7CFC9A><gray> – připíše se, až ho přivoláš (/pets).");
+            }
+            out.add("+" + xp + " XP pro mazlíčka");
+            return out;
+        }
+        return got;
+    }
+
+    /** Přičte XP petovi přes MCPets (reflexí). Jen když je pet právě přivolaný. */
+    private boolean givePetXp(UUID u, String petId, double xp) {
+        try {
+            org.bukkit.plugin.Plugin mp = Bukkit.getPluginManager().getPlugin("MCPets");
+            if (mp == null || !mp.isEnabled()) return false;
+            Class<?> sc = Class.forName("fr.nocsy.mcpets.data.livingpets.PetStats", true, mp.getClass().getClassLoader());
+            Object st = sc.getMethod("get", String.class, UUID.class).invoke(null, petId, u);
+            if (st == null) return false;
+            Object pet = sc.getMethod("getPet").invoke(st);
+            if (pet == null || !(Boolean) pet.getClass().getMethod("isStillHere").invoke(pet)) return false;
+            sc.getMethod("addExperience", double.class).invoke(st, xp);
+            return true;
+        } catch (Throwable t) {
+            getLogger().warning("Pet XP (" + petId + "): " + t);
+            return false;
+        }
+    }
+
+    /** Odložené XP z výprav – připíše se, jakmile je pet přivolaný. */
+    private void flushPetXp() {
+        ConfigurationSection all = data.getConfigurationSection("petxp");
+        if (all == null) return;
+        boolean ch = false;
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            ConfigurationSection ps = all.getConfigurationSection(p.getUniqueId().toString());
+            if (ps == null) continue;
+            for (String k : new ArrayList<>(ps.getKeys(false))) {
+                String id = ps.getString(k + ".id", "");
+                int xp = ps.getInt(k + ".xp", 0);
+                if (xp <= 0 || id.isEmpty()) { ps.set(k, null); ch = true; continue; }
+                if (givePetXp(p.getUniqueId(), id, xp)) {
+                    msgE(p, "<white>" + ps.getString(k + ".name", id) + " dostal XP z výpravy: <#7CFC9A>+" + xp + " XP</#7CFC9A>.");
+                    ps.set(k, null); ch = true;
+                }
+            }
+            if (ps.getKeys(false).isEmpty()) all.set(p.getUniqueId().toString(), null);
+        }
+        if (ch) save();
     }
 
     private List<String> loot(Player p, String pet, int rolls, int hours) {
