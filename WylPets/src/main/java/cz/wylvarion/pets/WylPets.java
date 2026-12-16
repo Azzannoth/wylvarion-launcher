@@ -49,6 +49,7 @@ public final class WylPets extends JavaPlugin implements Listener {
         // připomínka hotových vajec/výprav
         Bukkit.getScheduler().runTaskTimer(this, this::remind, 20L * 60, 20L * 300);
         Bukkit.getScheduler().runTaskTimer(this, this::flushPetXp, 20L * 30, 20L * 20);
+        Bukkit.getScheduler().runTaskTimer(this, this::syncPetNicks, 20L * 5, 20L * 2);
         web = new Web(this);
         Bukkit.getPluginManager().registerEvents(web, this);
         Bukkit.getScheduler().runTaskLater(this, web::start, 60L);
@@ -491,6 +492,32 @@ public final class WylPets extends JavaPlugin implements Listener {
         } catch (Throwable t) {
             getLogger().warning("Pet XP (" + petId + "): " + t);
             return false;
+        }
+    }
+
+    /** Předá přezdívky aktivních petů do MythicMobs proměnné caster.wylnick (jmenovka s Lv a HP). */
+    private boolean nickFail = false;
+    private void syncPetNicks() {
+        if (nickFail) return;
+        try {
+            org.bukkit.plugin.Plugin mp = Bukkit.getPluginManager().getPlugin("MCPets");
+            if (mp == null || !mp.isEnabled()) return;
+            Class<?> pc = Class.forName("fr.nocsy.mcpets.data.Pet", true, mp.getClass().getClassLoader());
+            Object map = pc.getMethod("getActivePets").invoke(null);
+            if (!(map instanceof Map<?, ?> m)) return;
+            for (Object pet : new ArrayList<>(m.values())) {
+                if (pet == null) continue;
+                if (!(Boolean) pc.getMethod("isStillHere").invoke(pet)) continue;
+                Object am = pc.getMethod("getActiveMob").invoke(pet);
+                if (am == null) continue;
+                String nm = (String) pc.getMethod("getCurrentName").invoke(pet);
+                if (nm == null || nm.isBlank()) continue;
+                Object vars = am.getClass().getMethod("getVariables").invoke(am);
+                vars.getClass().getMethod("putString", String.class, String.class).invoke(vars, "wylnick", nm.replace('\u00a7', '&'));
+            }
+        } catch (Throwable t) {
+            nickFail = true;
+            getLogger().warning("Jmenovky petů vypnuty: " + t);
         }
     }
 
