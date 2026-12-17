@@ -314,6 +314,11 @@ public final class WylExtras extends JavaPlugin implements Listener {
                     compat.runAsync(s, a.length >= 2 ? a[1] : null);
                     return true;
                 }
+                if (a.length >= 3 && a[0].equalsIgnoreCase("discordpurge")) {
+                    discordLeaves.purge(s, a[1], String.join(" ", Arrays.copyOfRange(a, 2, a.length)));
+                    s.sendMessage(msg("<yellow>Mažu zprávy obsahující „" + String.join(" ", Arrays.copyOfRange(a, 2, a.length)) + "“…"));
+                    return true;
+                }
                 if (a.length >= 1 && a[0].equalsIgnoreCase("discordleaves")) {
                     discordLeaves.checkNow();
                     s.sendMessage(msg("<green>Kontroluji odchody z Discordu…"));

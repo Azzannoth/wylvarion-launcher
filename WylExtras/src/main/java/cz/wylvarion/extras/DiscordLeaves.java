@@ -282,6 +282,39 @@ public class DiscordLeaves {
         return r;
     }
 
+
+    /** Smaže v kanálu všechny zprávy (i embedy botů), které obsahují daný text. */
+    public void purge(org.bukkit.command.CommandSender s, String channel, String needle) {
+        Bukkit.getScheduler().runTaskAsynchronously(pl, () -> {
+            String token = token();
+            if (token == null) { s.sendMessage("§cChybí token bota."); return; }
+            String n = needle.toLowerCase(Locale.ROOT);
+            int found = 0, deleted = 0, scanned = 0;
+            String before = null;
+            try {
+                for (int page = 0; page < 100; page++) {
+                    HttpResponse<String> r = call("GET", "/channels/" + channel + "/messages?limit=100" + (before == null ? "" : "&before=" + before), null, token);
+                    if (r.statusCode() != 200) { s.sendMessage("§cDiscord: HTTP " + r.statusCode() + " " + shorten(r.body())); break; }
+                    JsonArray arr = JsonParser.parseString(r.body()).getAsJsonArray();
+                    if (arr.isEmpty()) break;
+                    for (JsonElement el : arr) {
+                        JsonObject m = el.getAsJsonObject();
+                        scanned++;
+                        before = str(m, "id");
+                        if (!m.toString().toLowerCase(Locale.ROOT).contains(n)) continue;
+                        found++;
+                        HttpResponse<String> d = call("DELETE", "/channels/" + channel + "/messages/" + str(m, "id"), null, token);
+                        if (d.statusCode() / 100 == 2) deleted++;
+                        Thread.sleep(400);
+                    }
+                    if (arr.size() < 100) break;
+                }
+            } catch (Exception e) { s.sendMessage("§cChyba: " + e.getMessage()); }
+            s.sendMessage("§aProhledáno " + scanned + " zpráv, nalezeno " + found + ", smazáno " + deleted + ".");
+            pl.getLogger().info("Discord purge '" + needle + "' v " + channel + ": prohledáno " + scanned + ", smazáno " + deleted + "/" + found);
+        });
+    }
+
     private static String str(JsonObject o, String k) { return o != null && o.has(k) && !o.get(k).isJsonNull() ? o.get(k).getAsString() : ""; }
     private static String shorten(String s) { return s == null ? "" : s.length() > 200 ? s.substring(0, 200) : s; }
     private static String esc(String s) { return s.replaceAll("([*_`~|>])", "\\\\$1"); }
