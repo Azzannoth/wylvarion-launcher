@@ -45,6 +45,7 @@ public final class WylExtras extends JavaPlugin implements Listener {
     private WebRemind webRemind;
     private VoteRemind voteRemind;
     private DiscordEvents discordEvents;
+    private DiscordLeaves discordLeaves;
     private Compat compat;
 
     @Override
@@ -72,6 +73,8 @@ public final class WylExtras extends JavaPlugin implements Listener {
         voteRemind.start();
         discordEvents = new DiscordEvents(this);
         discordEvents.start();
+        discordLeaves = new DiscordLeaves(this);
+        discordLeaves.start();
         compat = new Compat(this);
         compat.start();
         keyCraft = new KeyCraft(this);
@@ -98,6 +101,7 @@ public final class WylExtras extends JavaPlugin implements Listener {
         if (webRemind != null) webRemind.stop();
         if (voteRemind != null) voteRemind.stop();
         if (discordEvents != null) discordEvents.stop();
+        if (discordLeaves != null) discordLeaves.stop();
         if (compat != null) compat.stop();
         if (boss != null) boss.shutdown();
         if (moon != null) moon.shutdown();
@@ -310,13 +314,18 @@ public final class WylExtras extends JavaPlugin implements Listener {
                     compat.runAsync(s, a.length >= 2 ? a[1] : null);
                     return true;
                 }
+                if (a.length >= 1 && a[0].equalsIgnoreCase("discordleaves")) {
+                    discordLeaves.checkNow();
+                    s.sendMessage(msg("<green>Kontroluji odchody z Discordu…"));
+                    return true;
+                }
                 if (a.length >= 1 && a[0].equalsIgnoreCase("discordevents")) {
                     discordEvents.syncNow();
                     s.sendMessage(msg("<green>Synchronizuji eventy z webu do Discordu…"));
                     return true;
                 }
                 if (a.length >= 1 && a[0].equalsIgnoreCase("reload")) {
-                    reloadConfig(); loadWeb(); boss.reload(); webDirty = true; spawners.boostLoaded(); setFix.load(); keyCraft.load(); webRemind.start(); voteRemind.start(); discordEvents.start(); compat.start();
+                    reloadConfig(); loadWeb(); boss.reload(); webDirty = true; spawners.boostLoaded(); setFix.load(); keyCraft.load(); webRemind.start(); voteRemind.start(); discordEvents.start(); discordLeaves.start(); compat.start();
                     s.sendMessage(msg("<green>WylExtras config načten."));
                     return true;
                 }

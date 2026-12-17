@@ -161,3 +161,11 @@ compat:
   enabled: true
   target: '26.4'
   check-hours: 6     # automatický přehled do konzole
+
+# Odchody z Discordu – soukromý kanál jen pro majitele (vytvoří se sám při prvním spuštění)
+discord-leaves:
+  enabled: true
+  check-minutes: 2          # jak často porovnat seznam členů
+  channel-id: ''            # prázdné = kanál si plugin vytvoří (id uloží do discord-leaves.yml)
+  channel-name: '🚪・odchody'
+  show-joins: false         # true = hlásit i příchody
